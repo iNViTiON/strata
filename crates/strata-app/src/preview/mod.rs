@@ -30,6 +30,7 @@ mod media;
 mod model;
 mod pdf;
 mod pictures;
+mod preload;
 mod presentation;
 mod raw;
 mod route;
@@ -71,6 +72,7 @@ pub(crate) struct Preview {
     header: HeaderInfo,
     loader: Loader,
     presentation: presentation::Presentation,
+    preload: preload::Preload,
     expanded: expanded::Expanded,
     document_view: DocumentView,
     enabled: bool,
@@ -449,6 +451,10 @@ impl Part for Preview {
             header: HeaderInfo::default(),
             loader,
             presentation: presentation::Presentation::default(),
+            preload: preload::Preload::new(
+                setup.later.clone(),
+                setup.settings.preload_neighbor_previews,
+            ),
             expanded: expanded::Expanded::default(),
             document_view: DocumentView::Rendered,
             enabled: false,
@@ -482,6 +488,9 @@ impl Part for Preview {
             .presentation
             .on_changed(expanded::follow_presentation);
         preview
+            .presentation
+            .on_changed(|app| app.preview.preload.schedule());
+        preview
     }
 
     fn keyboard(app: &App) -> Option<Holds> {
@@ -497,6 +506,8 @@ impl Part for Preview {
 
     fn poll(app: &mut App, clock: f64, tx: &mut Tx) -> bool {
         ensure_operations_watch(app);
+        let preload = shell::preferences(app).preload_neighbor_previews;
+        app.preview.preload.set_enabled(preload);
         let media_theme = sync_theme_inner(app);
         let blocks = app.preview.loader.poll_blocks();
         app.columns
@@ -559,6 +570,7 @@ impl Part for Preview {
         app.preview.loader.cancel();
         app.preview.raw.clear();
         app.preview.media_checks.stop();
+        app.preview.preload.clear();
         app.preview.stepped = None;
         app.preview.outgoing_audio_art = None;
         app.preview.viewer.stop();
@@ -855,6 +867,7 @@ fn on_suspend(app: &mut App, suspended: bool, tx: &mut Tx) {
 
 fn suspend_drawer(app: &mut App, tx: &mut Tx) {
     clear_focus_handoff(app);
+    app.preview.preload.clear();
     app.preview.outgoing_audio_art = None;
     if app.preview.dates.disarm() {
         tx.wake_after(Duration::ZERO);
@@ -885,6 +898,7 @@ fn suspend_drawer(app: &mut App, tx: &mut Tx) {
 }
 
 fn resume_drawer(app: &mut App, tx: &mut Tx) {
+    app.preview.preload.schedule();
     if session::browsing_columns(app) {
         app.columns.reveal_active(&app.look, tx);
     }
