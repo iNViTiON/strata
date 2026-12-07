@@ -343,6 +343,68 @@ when released. In
 [10xer mode](10xer-mode.md#preview-keyboard-ownership), the same keys, plus
 **Up/Down** for volume, work whenever the media preview owns the keys.
 
+## Expanded preview
+
+**Shift+Space** enlarges the quick preview over the window; press it again, or **Esc**, to return to the
+small preview. On a selected file with the preview closed, it opens the preview straight into the expanded
+view, and the header's expand button does the same with the pointer. A click outside the card, or its
+own collapse button, also returns. The main window's preview expands; the file chooser keeps the small
+preview, and [10xer mode](10xer-mode.md) does not offer it.
+
+The expanded view is the same live preview as the small one, drawn in a card over the window instead of
+in the drawer, so nothing reloads or restarts: a playing video keeps its position and play state, a
+document keeps its place, and an image or PDF keeps its zoom. The card grows out of the drawer and
+shrinks back into it, and appears and disappears without that movement with **Reduce motion**.
+**Settings → General → Expanded preview → Expanded preview style** picks how it takes the window:
+
+- **Overlay** (default): the card over Strata's own window.
+- **Fullscreen window**: the same card, and the window itself goes full screen while it is open. It leaves
+  full screen again when the view closes, unless the window was already full screen. Strata never opens a
+  second window for it.
+
+Shift+Space only expands while the file list or the preview has the keys. In the filter field, the
+location bar, a rename, or any other text field it still types a space, and on a folder with nothing to
+preview it does nothing.
+
+While the view is expanded it owns the keyboard, and keys meant for the hidden listing are ignored.
+**F1**, **Ctrl+K** and the other window commands keep working over it.
+
+| Key | Action |
+| --- | --- |
+| **Shift+Space**, **Esc** | Back to the small preview (a second **Esc** closes it) |
+| **Space** | Play or pause video and audio; otherwise close the preview |
+| **← ↑** / **→ ↓** | Move to the previous / next file that can be previewed. The view stays open and shows the new file; folders and unsupported files are skipped, and the cursor stops at either end |
+| **Shift+arrows** | Control the preview (below) |
+| **+** / **−**, **0** | Zoom an image or a PDF in or out, or back to fit |
+| **Page Up/Down, Home, End** | Scroll a document |
+| **M** | Mute or unmute video and audio |
+
+**Settings → General → Expanded preview → Hold Shift to control the preview** is on by default. Turn it off
+to swap the two roles: plain arrows control the preview and Shift+arrows change file. Controlling the preview means:
+
+- Video and audio: **←** / **→** seek −5 s / +5 s, **↑** / **↓** seek +60 s / −60 s.
+- PDFs: **↑** / **↓** scroll, **←** / **→** turn to the previous / next page, or pan sideways when the page is zoomed wider than the view.
+- Other documents and text: **↑** / **↓** scroll, **←** / **→** scroll a page.
+- Images: pan in all four directions while zoomed in. An image that already fits has nothing to move, so
+  its control arrows change file too.
+- Archives and 3D models keep their own arrows (the tree, the camera), whichever way Shift is set.
+
+Images zoom in the same steps as in the drawer, and PDFs up to 4×. **Ctrl+wheel** zooms at the pointer and
+a zoomed image can be dragged. A scrolled text view keeps the line it shows at the top while it moves
+between the drawer and the card.
+
+Expanding also sharpens the content in place, without touching zoom, scroll or play state: images are
+re-rendered up to 2,880 pixels on the longest edge, PDF pages up to 2,400 pixels wide, and a playing
+video's decoder switches to the larger size in the background without pausing. The decode follows the
+size of the expanded view, including when the window is resized, up to the screen's size (at most 3,840
+pixels on the longest edge) and never beyond the video's own size; the small preview stays at 1,280, and
+returning to it hands the decoder back. A video above 30 fps plays at 60 fps in the expanded view unless its
+frames are larger than 2560 x 1440, which keep their resolution at 30 fps. Rune does not report a
+display's refresh rate, so the view assumes 60 Hz.
+
+While filter or search results replace the listing, arrows step one result at a time and a folder
+result shows an empty preview until the next step.
+
 ## Shortcut footer
 
 Every mode has a compact footer with **F1 · Shortcuts** on the left and clipboard status and the item count on the right. **Settings → General → Browsing → Show F1 Shortcuts button** controls the button's visibility (on by default). The preference is saved and updates all open windows immediately. Item counts and clipboard status remain visible when the button is hidden. F1 always opens the complete, mode-specific reference; closing it restores the button's configured visibility. F1, Escape, or a click outside it closes the reference, which blocks file operations and commands such as **F5**, **Ctrl+K** and **Ctrl+,** while open. Its search field still takes text-editing and input method keys, such as **Ctrl+Left** and **Ctrl+Space**. It stays open when the window loses focus. The reference is the only in-app keybinding list; it shows only the currently active map and live-updates when 10xer mode changes.
