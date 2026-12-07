@@ -616,7 +616,7 @@ pub(crate) struct Hints {
 impl Hints {
     pub(crate) fn of(settings: &strata_desktop::settings::Preferences) -> Self {
         Self {
-            typing: settings.type_to_search && !settings.tenxer_mode,
+            typing: settings.types_letters(),
             tenxer: settings.tenxer_mode,
         }
     }

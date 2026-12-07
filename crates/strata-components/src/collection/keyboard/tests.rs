@@ -13,6 +13,7 @@ use crate::contract::{
 };
 
 mod adapter;
+mod jump;
 
 const ROW: f32 = 20.0;
 const SHIFT: Mods = mods(true, false, false, false);
@@ -335,10 +336,10 @@ fn tenxer_type_ahead_columns_and_single_selection() {
             && t.sel() == [30]
     );
     t.h.run(Command::Cursor(Target::First));
-    assert!(t.h.pending() && t.m.tick(&mut t.f) && t.cur() == Some(0));
+    assert!(t.h.pending() && t.m.tick(t.now, &mut t.f) && t.cur() == Some(0));
     t.h.run(Command::Cursor(Target::Last));
     t.m.reset();
-    assert!(!t.h.pending() && !t.m.tick(&mut t.f));
+    assert!(!t.h.pending() && !t.m.tick(t.now, &mut t.f));
 
     // Space advance, Ctrl+R invert, v/V ranges, Space flip inside range.
     let mut t = Rig::tx(10);

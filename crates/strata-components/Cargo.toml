@@ -22,6 +22,9 @@ strata-kit.workspace = true
 # C3 IconsGrid: captions cut between grapheme clusters
 unicode-segmentation.workspace = true
 
+# Jump to a name: prefixes and names compared composed
+unicode-normalization.workspace = true
+
 # C10a highlighter: syntect and two-face, on S4's onig backend
 syntect = { workspace = true, features = ["parsing", "regex-onig", "yaml-load"] }
 two-face.workspace = true

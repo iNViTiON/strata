@@ -4,6 +4,7 @@
 
 mod adapter;
 mod command;
+mod jump;
 mod keymap;
 mod machine;
 mod settings;
@@ -16,7 +17,7 @@ pub use adapter::{Keyboard, NothingToSelect, Rested};
 pub use command::{Command, RangeKind, Target, Vertical};
 pub use keymap::{Binding, KeyMap};
 pub use machine::{KeyMachine, Outcome, Surface};
-pub use settings::{KeyHandle, KeySettings, Letters};
+pub use settings::{Jump, JumpStatus, KeyHandle, KeySettings, Letters};
 
 #[cfg(doc)]
 use crate::{collection::selection::Selection, contract::CollectionGeometry};

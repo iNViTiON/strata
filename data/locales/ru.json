@@ -1615,5 +1615,11 @@
   "Sorted descending": "Отсортировано по убыванию",
   "Another operation is active": "Выполняется другая операция",
   "Finish or minimize that operation before retrying deletion. The failed items have not been deleted.": "Завершите или сверните эту операцию перед повторной попыткой удаления. Элементы с ошибками не были удалены.",
-  "Open Diagnostics": "Открыть диагностику"
+  "Open Diagnostics": "Открыть диагностику",
+  "Default typing mode": "Режим ввода по умолчанию",
+  "Vim keys": "Клавиши Vim",
+  "Jump to name": "Переход по имени",
+  "What letters do while Type to search is off. Vim keys keep h, j, k and l as arrows and start jumping with /; Jump to name jumps to the file whose name starts with what you type.": "Что делают буквы, пока выключен «Поиск при вводе». В режиме «Клавиши Vim» h, j, k и l остаются стрелками, а переход начинается по /; «Переход по имени» выделяет файл, имя которого начинается с введённых символов.",
+  "Type a name": "Введите имя",
+  "settings_keywords.typing-mode": "переход перейти имя префикс ввод vim клавиши hjkl буквы"
 }
