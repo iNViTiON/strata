@@ -384,6 +384,7 @@ fn start_request(
         pdf_page: 0,
         media_size: MediaPreviewSize::for_viewport(DEFAULT_MEDIA_EDGE, DEFAULT_MEDIA_EDGE, 1),
         image_edge: None,
+        detail: app.preview.presentation.detail(),
         model_palette,
         model_view: Default::default(),
         archive_password,

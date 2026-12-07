@@ -208,6 +208,7 @@ fn request_view(app: &mut App, view: CameraView) {
         pdf_page: 0,
         media_size: MediaPreviewSize::for_viewport(edge, edge, 1),
         image_edge: None,
+        detail: Default::default(),
         model_palette: palette,
         model_view: camera(view),
         archive_password: None,
