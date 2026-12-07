@@ -15,6 +15,9 @@ catalog! {
         /// In an archive's preview: extract the selected items to a chosen folder.
         EXTRACT_PICKED: Command "extract_picked" = Binding::ctrl(Key::e);
     }
+    default_only {
+        EXPAND_PREVIEW: Binding = Binding::shift(Key::space);
+    }
     tenxer_only {
         // Without Ctrl+Alt, where the preview shows audio or video.
         TENXER_MEDIA_MUTE: Command "media_mute_in_preview" = Binding::plain(Key::m);
@@ -42,6 +45,14 @@ catalog! {
     unlisted {
         PDF_ZOOM_RESET: Command "pdf_zoom_reset" = Binding::ctrl(Key::_0), live in both;
         PREVIOUS_MATCH: Command "previous_match" = Binding::shift(Key::Return), live in both;
+
+        // Read only while the expanded preview has the keyboard.
+        EXPANDED_ZOOM_IN: Binding = Binding::plain(Key::plus).ignoring(Modifiers::SHIFT_MASK);
+        EXPANDED_ZOOM_IN_EQUAL: Binding = Binding::plain(Key::equal).ignoring(Modifiers::SHIFT_MASK);
+        EXPANDED_ZOOM_OUT: Binding = Binding::plain(Key::minus).ignoring(Modifiers::SHIFT_MASK);
+        // AZERTY types 0 with Shift.
+        EXPANDED_ZOOM_FIT: Binding = Binding::plain(Key::_0).ignoring(Modifiers::SHIFT_MASK);
+        EXPANDED_MUTE: Binding = Binding::plain(Key::m);
 
         DOCUMENT_START: Binding = Binding::ctrl(Key::Home);
         DOCUMENT_END: Binding = Binding::ctrl(Key::End);
