@@ -11,7 +11,7 @@ use super::*;
 use crate::{
     preview::{expanded, presentation},
     startup::{self, UiThread},
-    test_support::in_own_process,
+    test_support::{hosted_after, in_own_process},
 };
 
 fn expand(h: &mut Offscreen) {
@@ -305,6 +305,34 @@ hosted_test!(presentation_follows_the_detail_it_was_given, |h| {
 });
 
 #[test]
+fn saved_expanded_preview_choices_apply_before_settings_opens() {
+    hosted_after(
+        module_path!().strip_prefix("strata_app::").unwrap(),
+        "saved_expanded_preview_choices_apply_before_settings_opens",
+        || {
+            let file = strata_core::storage::config_directory().join("settings.toml");
+            std::fs::create_dir_all(file.parent().unwrap()).unwrap();
+            std::fs::write(
+                file,
+                "expanded_preview_style = \"fullscreen\"\nexpanded_preview_shift_controls = false\n",
+            )
+            .unwrap();
+        },
+        |mut h| {
+            let p = Recorded::default();
+            let _dir = previewing(&mut h, &p, &[("a.txt", "alpha"), ("b.txt", "beta")]);
+            expand(&mut h);
+            assert!(expanded::took_full_screen(h.app()));
+
+            key(&mut h, Key::Down);
+            assert_eq!(current_name(&h).as_deref(), Some("a.txt"));
+            press(&mut h, Key::Down, SHIFT);
+            assert!(h.run_until(PATIENCE, |h| current_name(h).as_deref() == Some("b.txt")));
+        },
+    );
+}
+
+#[test]
 fn a_sibling_window_follows_the_expanded_preview_settings_live() {
     in_own_process(
         &format!("{MODULE}::expanded::a_sibling_window_follows_the_expanded_preview_settings_live"),
@@ -346,3 +374,68 @@ fn a_sibling_window_follows_the_expanded_preview_settings_live() {
         },
     );
 }
+
+thread_local! {
+    static CLIP: std::cell::RefCell<Option<std::path::PathBuf>> = const { std::cell::RefCell::new(None) };
+}
+
+fn decoded_for_real(
+    mut source: strata_fs::services::SandboxedMedia,
+    tick: u32,
+) -> Result<strata_preview::sandbox::media::Session, String> {
+    source.path = CLIP.with_borrow(Clone::clone).expect("the clip");
+    strata_preview::sandbox::media::fixtures::helper_stream(&source, tick)
+}
+
+fn full_hd_clip(directory: &std::path::Path) -> std::path::PathBuf {
+    let path = directory.join("clip.mkv");
+    let made = std::process::Command::new("ffmpeg")
+        .args(["-nostdin", "-v", "error", "-f", "lavfi", "-i"])
+        .arg("testsrc2=size=1920x1080:rate=60:duration=30")
+        .args([
+            "-f",
+            "lavfi",
+            "-i",
+            "sine=frequency=440:sample_rate=48000:duration=30",
+        ])
+        .args(["-c:v", "mpeg4", "-q:v", "12", "-c:a", "pcm_s16le"])
+        .arg(&path)
+        .status()
+        .expect("ffmpeg");
+    assert!(made.success());
+    path
+}
+
+hosted_test!(
+    expanding_a_video_decodes_it_larger_through_the_real_decoder,
+    |h| {
+        let clips = tempfile::tempdir().unwrap();
+        CLIP.set(Some(full_hd_clip(clips.path())));
+        crate::preview::media::START_DECODER.set(Some(decoded_for_real));
+        let (_p, _dir) = super::open_media(&mut h, &[("alpha.mp4", "x")], "alpha.mp4", "video/mp4");
+        let shown = |h: &Offscreen| {
+            super::media_state(h)
+                .and_then(|state| state.viewport.content())
+                .map(|[width, _]| width)
+        };
+        set_prefs(&mut h, |s| s.preview_autoplay = true);
+        assert!(h.run_until(super::PATIENCE, |h| shown(h).is_some_and(|w| w > 800.0)));
+        upd(&mut h, |a, tx| {
+            assert!(crate::preview::media::command(
+                a,
+                strata_components::media_player::MediaCommand::PlayPause,
+                tx
+            ));
+        });
+        let drawer = shown(&h).unwrap();
+
+        expand(&mut h);
+        assert!(
+            h.run_until(super::PATIENCE, |h| shown(h)
+                .is_some_and(|w| w > drawer + 100.0)),
+            "the drawer's {drawer} px frame was only stretched: {:?}",
+            shown(&h)
+        );
+        CLIP.set(None);
+    }
+);
