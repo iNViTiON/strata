@@ -109,6 +109,8 @@ not from another control that might be midway through synchronization.
 | Columns view thumbnail size | One size for every column of every folder, never stored per folder. Unset by default, which is 17 px. Sizes are at the default 13 px text and scale with the text size, chosen or not. The **Thumbnails** slider in the **Appearance** popover, while Columns shows, and the size keys and wheel change it; open columns in every window resize live. **Default** under the slider unsets it. Saved as `columns_thumbnail_size`, clamped to 16–64 px; not exposed in Settings. |
 | Hardware video acceleration/backend | Preview providers read the current choice when requesting a preview; changing it does not restart an already playing file. Settings controls and backend availability synchronize live. |
 | Units | Metric by default: kilometres and metres. Imperial uses miles and feet. Settings → General → Units edits the saved `unit_system` choice. Open previews, including the chooser, update immediately without resetting playback; new files and later sessions use the saved choice. |
+| Expanded preview style | Read each time a preview is expanded, so a change applies to the next expand in every window. Overlay is the default; Fullscreen window also takes the window itself full screen while the view is open and gives it back on closing. See [Expanded preview](keyboard-navigation.md#expanded-preview). |
+| Hold Shift to control the preview | The expanded preview reads the current choice on every arrow pressed, so a change applies across windows immediately. On by default. See [Expanded preview](keyboard-navigation.md#expanded-preview). |
 | Preview text wrap | Every text preview and header toggle binds to the saved wrap choice, including newly loaded files. On by default; preferences saved before this default keep their choice. |
 | Preview autoplay | Read when a video, audio, GIF, or animated WebP preview is first shown. Off by default: playback waits for an explicit play action; the generic player shows its center play affordance, and the audio and video views their transport play button. When on, playback starts silent and fades in on a slow-in, slow-out curve, over 1 s from the first frame for video and over 0.5 s from the first sample for audio, unless the saved audio state is muted or the file is shorter than 10 s, which plays at full volume at once; any play, pause, seek, volume or mute input brings the sound in at once, and the saved volume is never changed. Continuing playback into the next file with `<` / `>` keeps its sound. Does not affect resuming playback that was already active before a preview pane was temporarily hidden by a resize. |
 | Video preview start | Read when a video preview is created. Stored as `preview_video_start`, a whole percentage of the duration from 0 (the default, start at the beginning) to 99; larger saved values clamp to 99. Applies only to a video with a known duration and no position remembered from an earlier preview this session, which still takes precedence; audio, GIF and animated WebP, raw H.264/H.265 elementary streams, and streams of unknown length start at the beginning. A video whose preview opened with a start configured and closed within its first second or at its end counts as previewed and reopens at 0:00, not at the configured start; with no start configured when it opened, nothing is remembered. Continuing playback into the next file with `<` / `>` also opens that file at the configured start. |
@@ -619,6 +621,20 @@ in a watched folder show within about a second (see
 [Filename patterns while filtering](keyboard-navigation.md#filename-patterns-while-filtering)).
 [10xer mode](10xer-mode.md) does not use it: there **f** filters only the
 current folder and **s** always searches below it.
+
+## Expanded preview
+
+**Settings → General → Expanded preview → Expanded preview style** chooses
+**Overlay** (default), a card over Strata's window that grows out of the
+drawer and shrinks back into it (without the movement under **Reduce motion**), or
+**Fullscreen window**, the same card with the window itself taken full screen while it
+is open. Strata keeps one window either way. The style is read when the preview is
+expanded; a preview that is already expanded keeps its style.
+
+**Hold Shift to control the preview** is on by default. In the expanded preview, Shift + arrow keys then drive the
+preview (seek, scroll, turn pages, pan) and plain arrows move to the previous or
+next file. Turn it off to swap the two. The small preview is unaffected. The
+choice is read when each key is pressed, not cached per window.
 
 ## 10xer mode
 
