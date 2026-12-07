@@ -17,6 +17,7 @@ use strata_kit::look::Look;
 
 use crate::contract::{Dnd, DragSource};
 
+pub use header::icon_button;
 pub use hosted::{DocumentView, FindStatus, HostedPreview, NoPreview};
 pub use layout::{
     Arrangement, ColumnsFit, DrawerRules, RightPane, Solved, columns_reserved_width, right_pane,
@@ -50,6 +51,8 @@ pub enum DrawerIntent {
     EmptySlotPressed,
     /// Focus entered or left the drawer pane (excluding the resize divider grip).
     FocusWithin(bool),
+    /// The header's expand button: show the preview larger than the drawer.
+    Expand,
 }
 
 #[derive(Clone, Debug)]
@@ -59,6 +62,7 @@ pub struct DrawerLabels {
     pub close: String,
     pub open: String,
     pub rotate: String,
+    pub expand: String,
     pub wrap: String,
     pub view_source: String,
     pub view_rendered: String,
@@ -87,6 +91,7 @@ impl Default for DrawerLabels {
             close: "Close preview (Space)".into(),
             open: "Open in default application".into(),
             rotate: "Rotate right".into(),
+            expand: "Expand preview".into(),
             wrap: "Toggle word wrap".into(),
             view_source: "View source".into(),
             view_rendered: "View rendered".into(),
@@ -206,6 +211,7 @@ pub struct PreviewDrawer<'a, S> {
     body: Body,
     focused: bool,
     open_allowed: bool,
+    expandable: bool,
     labels: Rc<DrawerLabels>,
     files_key: String,
     find_keys: fn(&KeyEvent) -> bool,
@@ -228,6 +234,7 @@ impl<'a, S: 'static> PreviewDrawer<'a, S> {
             body: Body::Empty,
             focused: false,
             open_allowed: true,
+            expandable: false,
             labels: Rc::new(DrawerLabels::default()),
             files_key: "files".into(),
             find_keys: default_find_keys,
@@ -297,6 +304,12 @@ impl<'a, S: 'static> PreviewDrawer<'a, S> {
         self
     }
 
+    /// Whether the header offers Expand.
+    pub fn expandable(mut self, on: bool) -> Self {
+        self.expandable = on;
+        self
+    }
+
     pub fn labels(mut self, labels: DrawerLabels) -> Self {
         self.labels = Rc::new(labels);
         self
@@ -344,6 +357,7 @@ impl<'a, S: 'static> PreviewDrawer<'a, S> {
             body,
             focused,
             open_allowed,
+            expandable,
             labels,
             files_key,
             find_keys,
@@ -383,6 +397,7 @@ impl<'a, S: 'static> PreviewDrawer<'a, S> {
                 open_allowed,
                 // A placeholder has nothing to open, so its Open button stays visible and disabled.
                 open_disabled: matches!(body, Body::Placeholder(_)),
+                expandable: expandable && matches!(body, Body::View(_)),
                 drag: drag.as_ref(),
                 find_keys,
             };
@@ -529,6 +544,7 @@ pub(crate) struct Parts<'b, S> {
     pub focused: bool,
     pub open_allowed: bool,
     pub open_disabled: bool,
+    pub expandable: bool,
     pub drag: Option<&'b (Dnd<S>, DragSource<S>)>,
     pub find_keys: fn(&KeyEvent) -> bool,
 }
