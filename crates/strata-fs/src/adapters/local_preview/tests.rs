@@ -45,6 +45,7 @@ fn preview_request(location: crate::model::Location, name: &str) -> PreviewReque
         pdf_page: 0,
         media_size: MediaPreviewSize::new(640, 800),
         image_edge: None,
+        detail: Default::default(),
         model_palette: crate::services::ModelPalette::default(),
         model_view: Default::default(),
         archive_password: None,

@@ -371,6 +371,7 @@ fn page_request(pdf: &mut PdfViewer, asked: &RenderRequest) -> PreviewRequest {
         pdf_page: i32::try_from(asked.page).unwrap_or(i32::MAX),
         media_size,
         image_edge: None,
+        detail: Default::default(),
         model_palette: Default::default(),
         model_view: Default::default(),
         archive_password: None,
