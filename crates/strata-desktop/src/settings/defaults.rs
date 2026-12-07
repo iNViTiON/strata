@@ -113,8 +113,9 @@ pub fn default_enabled() -> bool {
     true
 }
 
+// The fork publishes only nightly builds.
 pub fn default_release_channel() -> String {
-    "stable".to_owned()
+    "nightly".to_owned()
 }
 
 pub fn default_browser_mode() -> String {

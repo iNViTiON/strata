@@ -342,7 +342,7 @@
   "Could not write the download: %{error}": "다운로드한 파일을 쓸 수 없습니다: %{error}",
   "Could not write the symlink target “%{path}”: %{error}": "심볼릭 링크 대상 “%{path}”에 쓸 수 없습니다: %{error}",
   "Could not write udiskie configuration: %{error}": "udiskie 구성을 쓸 수 없습니다: %{error}",
-  "Couldn't check for updates: %{value1} · <a href=\"https://github.com/lgse/strata/releases/latest\">View releases on GitHub</a>": "업데이트를 확인할 수 없습니다: %{value1} · <a href=\"https://github.com/lgse/strata/releases/latest\">GitHub에서 릴리스 보기</a>",
+  "Couldn't check for updates: %{value1} · <a href=\"https://github.com/iNViTiON/strata/releases/latest\">View releases on GitHub</a>": "업데이트를 확인할 수 없습니다: %{value1} · <a href=\"https://github.com/iNViTiON/strata/releases/latest\">GitHub에서 릴리스 보기</a>",
   "Couldn't install update": "업데이트를 설치할 수 없습니다",
   "Couldn't install update: %{message}": "업데이트를 설치할 수 없습니다: %{message}",
   "Couldn't load: %{items}": "불러올 수 없음: %{items}",
