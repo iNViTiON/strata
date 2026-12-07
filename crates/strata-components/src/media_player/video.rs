@@ -70,6 +70,10 @@ pub(crate) fn video<S: 'static>(
             }
         }
     };
+    let picture = layout::Picture {
+        widest: st.widest_picture(),
+        cap: content_cap,
+    };
     st.slot_pad.set(look.space.xl);
     st.slot_gap.set(look.space.lg);
     if plain {
@@ -91,7 +95,7 @@ pub(crate) fn video<S: 'static>(
                 controls,
             },
             0.0,
-            content_cap,
+            picture,
             on_slot,
             look,
         );
@@ -133,7 +137,7 @@ pub(crate) fn video<S: 'static>(
             controls: super::transport::transport(st, access, emit, key, look),
         },
         glow_inset,
-        content_cap,
+        picture,
         on_slot,
         look,
     )
