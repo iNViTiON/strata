@@ -11,7 +11,7 @@ use super::*;
 use crate::{
     preview::{expanded, presentation},
     startup::{self, UiThread},
-    test_support::in_own_process,
+    test_support::{hosted_after, in_own_process},
 };
 
 fn expand(h: &mut Offscreen) {
@@ -294,6 +294,34 @@ hosted_test!(presentation_follows_the_detail_it_was_given, |h| {
     });
     assert_eq!(detail(&h), PreviewDetail::Standard);
 });
+
+#[test]
+fn saved_expanded_preview_choices_apply_before_settings_opens() {
+    hosted_after(
+        module_path!().strip_prefix("strata_app::").unwrap(),
+        "saved_expanded_preview_choices_apply_before_settings_opens",
+        || {
+            let file = strata_core::storage::config_directory().join("settings.toml");
+            std::fs::create_dir_all(file.parent().unwrap()).unwrap();
+            std::fs::write(
+                file,
+                "expanded_preview_style = \"fullscreen\"\nexpanded_preview_shift_controls = false\n",
+            )
+            .unwrap();
+        },
+        |mut h| {
+            let p = Recorded::default();
+            let _dir = previewing(&mut h, &p, &[("a.txt", "alpha"), ("b.txt", "beta")]);
+            expand(&mut h);
+            assert!(expanded::took_full_screen(h.app()));
+
+            key(&mut h, Key::Down);
+            assert_eq!(current_name(&h).as_deref(), Some("a.txt"));
+            press(&mut h, Key::Down, SHIFT);
+            assert!(h.run_until(PATIENCE, |h| current_name(h).as_deref() == Some("b.txt")));
+        },
+    );
+}
 
 #[test]
 fn a_sibling_window_follows_the_expanded_preview_settings_live() {
