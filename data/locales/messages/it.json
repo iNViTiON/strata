@@ -348,7 +348,7 @@
   "Could not write the download: %{error}": "Impossibile scrivere il download: %{error}",
   "Could not write the symlink target “%{path}”: %{error}": "Impossibile scrivere la destinazione del collegamento simbolico “%{path}”: %{error}",
   "Could not write udiskie configuration: %{error}": "Impossibile scrivere la configurazione di udiskie: %{error}",
-  "Couldn't check for updates: %{value1} · <a href=\"https://github.com/lgse/strata/releases/latest\">View releases on GitHub</a>": "Impossibile verificare la presenza di aggiornamenti: %{value1} · <a href=\"https://github.com/lgse/strata/releases/latest\">Visualizza le versioni su GitHub</a>",
+  "Couldn't check for updates: %{value1} · <a href=\"https://github.com/iNViTiON/strata/releases/latest\">View releases on GitHub</a>": "Impossibile verificare la presenza di aggiornamenti: %{value1} · <a href=\"https://github.com/iNViTiON/strata/releases/latest\">Visualizza le versioni su GitHub</a>",
   "Couldn't install update": "Impossibile installare l’aggiornamento",
   "Couldn't install update: %{message}": "Impossibile installare l’aggiornamento: %{message}",
   "Couldn't load: %{items}": "Caricamento non riuscito: %{items}",
