@@ -342,7 +342,7 @@
   "Could not write the download: %{error}": "Не вдалося записати завантажений файл: %{error}",
   "Could not write the symlink target “%{path}”: %{error}": "Не вдалося записати ціль символічного посилання «%{path}»: %{error}",
   "Could not write udiskie configuration: %{error}": "Не вдалося записати конфігурацію udiskie: %{error}",
-  "Couldn't check for updates: %{value1} · <a href=\"https://github.com/lgse/strata/releases/latest\">View releases on GitHub</a>": "Не вдалося перевірити оновлення: %{value1} · <a href=\"https://github.com/lgse/strata/releases/latest\">Переглянути випуски на GitHub</a>",
+  "Couldn't check for updates: %{value1} · <a href=\"https://github.com/iNViTiON/strata/releases/latest\">View releases on GitHub</a>": "Не вдалося перевірити оновлення: %{value1} · <a href=\"https://github.com/iNViTiON/strata/releases/latest\">Переглянути випуски на GitHub</a>",
   "Couldn't install update": "Не вдалося встановити оновлення",
   "Couldn't install update: %{message}": "Не вдалося встановити оновлення: %{message}",
   "Couldn't load: %{items}": "Не вдалося завантажити: %{items}",
