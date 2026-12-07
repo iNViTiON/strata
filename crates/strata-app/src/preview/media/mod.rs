@@ -33,6 +33,7 @@ mod details;
 mod ease_in;
 mod history;
 mod keys;
+mod parked;
 mod peaks;
 mod positions;
 pub(super) mod sequence;
@@ -63,6 +64,30 @@ pub(in crate::preview) use stream::START as START_DECODER;
 
 pub(crate) use sequence::Checks;
 use stream::{Inlet, Received, Stream};
+
+#[cfg(test)]
+pub(in crate::preview) use parked::START as START_PRELOAD;
+pub(super) use parked::{Parked, available as preload_available};
+
+/// Starts a neighbor's decoder, as `ready` opens a player for its file.
+pub(super) fn park(
+    content_type: &str,
+    mut media: SandboxedMedia,
+    configured_start: u32,
+) -> Result<Parked, String> {
+    media.audio_only = sequence::family_of_type(content_type) == Some(Family::Audio);
+    Parked::start(media, start_percent(content_type, configured_start))
+}
+
+/// Where a player opens, as a percentage of the duration. Animated images and raw
+/// streams start at their first frame (`render_sandboxed_media`).
+fn start_percent(content_type: &str, configured: u32) -> u32 {
+    if is_animation(content_type) || is_raw_video_stream(content_type) {
+        0
+    } else {
+        configured
+    }
+}
 
 pub(super) fn clear_idle_caches() {
     audio_details::clear_caches();
@@ -142,14 +167,8 @@ impl Opening {
         let keys = keys::Source::current(app);
         let prefs = shell::preferences(app);
         let animation = is_animation(content_type);
-        // Animated images and raw streams start at their first frame (`render_sandboxed_media`).
-        let from_start = animation || is_raw_video_stream(content_type);
         Self {
-            start_percent: if from_start {
-                0
-            } else {
-                prefs.preview_video_start
-            },
+            start_percent: start_percent(content_type, prefs.preview_video_start),
             autoplay: prefs.preview_autoplay,
             volume: prefs.preview_volume as f32,
             muted: prefs.preview_muted,
@@ -193,7 +212,15 @@ pub(super) fn ready(app: &mut App, arrived: Arrived, tx: &mut Tx) -> Viewer {
         deliver: received,
     };
     let now = tx.clock();
+    let promoted = app
+        .preview
+        .preload
+        .take_media(&media, &entry)
+        .and_then(Parked::promote);
     let mut stream = open_stream(media, inlet, &opening, now);
+    if let Some(promoted) = promoted {
+        stream.adopt(promoted, now);
+    }
     let suspended = app.preview.drawer.is_suspended();
     if suspended {
         stream.suspend(now);
@@ -424,7 +451,9 @@ fn received(app: &mut App, (viewer, session): (u64, u64), events: Received, tx: 
     let Some(stream) = &mut media.stream else {
         return false;
     };
+    let had_frame = stream.has_frame();
     let frame = stream.receive(session, events, now);
+    let settled = !had_frame && stream.has_frame();
     let promoted = media.family == Some(Family::Audio) && stream.has_video();
     let held = stream.error() == Some(strata_core::file_activity::HELD_FOR_OPERATION);
     if promoted {
@@ -456,6 +485,9 @@ fn received(app: &mut App, (viewer, session): (u64, u64), events: Received, tx: 
     }
     if received_ok {
         app.preview.loader.reset_held_retry();
+    }
+    if settled {
+        app.preview.preload.schedule();
     }
     // The poll's tick reads the clock: the duration, the first frame, an error.
     tx.wake_after(Duration::ZERO);

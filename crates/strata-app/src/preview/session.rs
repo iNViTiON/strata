@@ -203,7 +203,13 @@ pub(super) fn show_after_focus_change(
     }
     app.preview.released_from = None;
     app.preview.loader.focus_archive_on_ready = false;
+    let rapid = app.preview.preload.note_focus_change();
     if !app.preview.drawer.is_open() {
+        show(app, entry, depth, tx);
+        return;
+    }
+    let detail = app.preview.presentation.detail();
+    if !rapid && app.preview.preload.is_ready(&entry, detail) {
         show(app, entry, depth, tx);
         return;
     }
@@ -273,6 +279,7 @@ pub(super) fn show_empty_slot_after_switch(app: &mut App, tab_shown: bool, tx: &
 
 pub(super) fn clear_target(app: &mut App, tx: &mut Tx) {
     super::expanded::release(app, tx);
+    app.preview.preload.clear();
     cancel_focus_timer(app);
     evict_current(app);
     app.preview.reload_on_tab_shown = false;
