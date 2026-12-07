@@ -107,6 +107,27 @@ impl ViewportState {
         self.changed()
     }
 
+    /// Swaps the content for another render of the same picture, at another size.
+    /// What is drawn keeps its size and place: the mode, the zoom and the pan stay.
+    pub fn replace_content(&mut self, size: [f32; 2]) {
+        let valid = |s: [f32; 2]| s[0] > 0.0 && s[1] > 0.0 && s[0].is_finite() && s[1].is_finite();
+        let Some(old) = self.content.filter(|_| valid(size)) else {
+            self.set_content(Some(size));
+            return;
+        };
+        let kept = old[0] / size[0];
+        match self.mode {
+            Mode::Free => self.free *= kept,
+            Mode::Actual => {
+                self.mode = Mode::Free;
+                self.free = kept;
+            }
+            _ => {}
+        }
+        self.content = Some(size);
+        self.set_pan(self.pan);
+    }
+
     pub fn content(&self) -> Option<[f32; 2]> {
         self.content
     }

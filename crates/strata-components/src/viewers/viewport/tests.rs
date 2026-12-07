@@ -27,6 +27,25 @@ fn laid_out(mode: Mode) -> ViewportState {
 }
 
 #[test]
+fn a_sharper_render_of_the_same_picture_keeps_what_is_drawn() {
+    let mut st = laid_out(Mode::Fit);
+    let fitted = st.drawn().unwrap();
+    st.replace_content([3200.0, 2000.0]);
+    let after = st.drawn().unwrap();
+    assert!(near(after[0], fitted[0]) && near(after[1], fitted[1]));
+    assert_eq!(st.mode(), Mode::Fit);
+
+    st.zoom_to(1.0, None);
+    st.pan_by([30.0, 20.0]);
+    let (drawn, pan) = (st.drawn().unwrap(), st.pan());
+    st.replace_content([1600.0, 1000.0]);
+    let after = st.drawn().unwrap();
+    assert!(near(after[0], drawn[0]) && near(after[1], drawn[1]));
+    assert_eq!(st.pan(), pan);
+    assert_eq!(st.mode(), Mode::Free);
+}
+
+#[test]
 fn zoom_modes_clamping_pan_resize_and_key_mapping() {
     let (frame, content, small) = ([400.0, 300.0], [1600.0, 1000.0], [100.0, 50.0]);
     for (mode, f, c, scale, want) in [

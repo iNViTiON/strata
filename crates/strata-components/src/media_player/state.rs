@@ -175,6 +175,7 @@ pub struct MediaState {
     stand_in: StandIn,
     asked_storyboard: bool,
     decode_loaded: Option<[u32; 2]>,
+    expanded: bool,
     last_tick: Option<f64>,
     wheel: f32,
 
@@ -253,6 +254,7 @@ impl MediaState {
             stand_in: StandIn::Shown,
             asked_storyboard: false,
             decode_loaded: None,
+            expanded: false,
             last_tick: None,
             wheel: 0.0,
             outbox: Vec::new(),
@@ -592,9 +594,30 @@ impl MediaState {
 
     pub fn decode_size(&mut self) -> Option<[u32; 2]> {
         let (frame, scale) = self.decode_frame()?;
-        let wanted = time::decode_request(frame, scale);
+        let wanted = time::decode_request(frame, scale, self.expanded);
         self.decode_loaded = Some(wanted);
         Some(wanted)
+    }
+
+    pub fn expanded(&self) -> bool {
+        self.expanded
+    }
+
+    /// Lets the decode follow the frame up to the expanded limit, or brings it back to the
+    /// drawer's. Returning asks for the smaller size at once.
+    pub fn set_expanded(&mut self, expanded: bool) {
+        if self.expanded == expanded {
+            return;
+        }
+        self.expanded = expanded;
+        if expanded || self.clip.kind == MediaKind::Audio {
+            return;
+        }
+        if let Some(loaded) = self.decode_loaded {
+            let size = time::standard_decode(loaded);
+            self.decode_loaded = Some(size);
+            self.outbox.push(MediaIntent::DecodeSize(size));
+        }
     }
 
     fn decode_frame(&self) -> Option<([f32; 2], f32)> {
@@ -828,11 +851,15 @@ impl MediaState {
         let (Some(decoded), Some((frame, scale))) = (self.frame, self.decode_frame()) else {
             return;
         };
-        let wanted = time::decode_request(frame, scale);
+        let wanted = time::decode_request(frame, scale, self.expanded);
         let loaded = *self.decode_loaded.get_or_insert(decoded);
         if time::needs_restart(decoded, loaded, wanted) {
             self.decode_loaded = Some(wanted);
-            self.outbox.push(MediaIntent::DecodeSize(wanted));
+            self.outbox.push(if self.expanded {
+                MediaIntent::DecodeExpandedSize(wanted)
+            } else {
+                MediaIntent::DecodeSize(wanted)
+            });
         }
     }
 
