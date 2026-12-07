@@ -155,7 +155,9 @@ fn startup_check_surfaces_sidebar_notice_and_reuses_result_in_settings() {
         "startup_check_surfaces_sidebar_notice_and_reuses_result_in_settings",
         || {
             let calls = install_hook(UpdateMethod::InPlace);
-            let mut host = Offscreen::new(UiThread::claim().unwrap(), startup::load_settings());
+            let mut saved = startup::load_settings();
+            saved.change(|s| _ = s.set_release_channel(Channel::Stable));
+            let mut host = Offscreen::new(UiThread::claim().unwrap(), saved);
             host.start(Initial::Plain(None));
 
             assert!(!host.app().settings_dialog.is_open());

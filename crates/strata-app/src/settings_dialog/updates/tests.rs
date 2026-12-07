@@ -253,7 +253,7 @@ fn run_checks_notes_and_install(mut host: Offscreen) {
     click(&mut host, STATUS_LINK_KEY);
     assert_eq!(
         uris.borrow().last().map(String::as_str),
-        Some("https://github.com/lgse/strata/releases/latest")
+        Some("https://github.com/iNViTiON/strata/releases/latest")
     );
 
     click(&mut host, ACTION_BUTTON_KEY);

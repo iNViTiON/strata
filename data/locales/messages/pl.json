@@ -342,7 +342,7 @@
   "Could not write the download: %{error}": "Nie można zapisać pobieranych danych: %{error}",
   "Could not write the symlink target “%{path}”: %{error}": "Nie można zapisać celu dowiązania symbolicznego „%{path}”: %{error}",
   "Could not write udiskie configuration: %{error}": "Nie można zapisać konfiguracji udiskie: %{error}",
-  "Couldn't check for updates: %{value1} · <a href=\"https://github.com/lgse/strata/releases/latest\">View releases on GitHub</a>": "Nie można sprawdzić aktualizacji: %{value1} · <a href=\"https://github.com/lgse/strata/releases/latest\">Wyświetl wydania w GitHub</a>",
+  "Couldn't check for updates: %{value1} · <a href=\"https://github.com/iNViTiON/strata/releases/latest\">View releases on GitHub</a>": "Nie można sprawdzić aktualizacji: %{value1} · <a href=\"https://github.com/iNViTiON/strata/releases/latest\">Wyświetl wydania w GitHub</a>",
   "Couldn't install update": "Nie można zainstalować aktualizacji",
   "Couldn't install update: %{message}": "Nie można zainstalować aktualizacji: %{message}",
   "Couldn't load: %{items}": "Nie można załadować: %{items}",
