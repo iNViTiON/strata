@@ -1,12 +1,14 @@
 diff --git a/crates/strata-app/src/single/mod.rs b/crates/strata-app/src/single/mod.rs
+index 150771ec..44602542 100644
 --- a/crates/strata-app/src/single/mod.rs
 +++ b/crates/strata-app/src/single/mod.rs
-@@ -233,7 +233,7 @@ fn live_keys(app: &App, single: &Single) -> KeySettings {
+@@ -261,7 +261,8 @@ fn live_keys(app: &App, single: &Single, jumps: bool) -> KeySettings {
      } else if settings.type_to_search {
          KeySettings::default()
      } else {
--        KeySettings::default().letters(Letters::Arrows)
-+        KeySettings::default().letters(Letters::Pass)
+-        crate::jump_to_name::untyped_keys(settings, jumps)
++        crate::jump_to_name::untyped_keys(settings, jumps)
++            .letters(strata_components::collection::keyboard::Letters::Pass)
      };
      keys.wrap_rows = single.wrap_rows;
      keys.left_leaves_without_cursor = single.left_leaves;
