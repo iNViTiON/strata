@@ -2,6 +2,11 @@
   description = "Strata, a keyboard-first file manager for Linux";
 
   inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
+  # Only the dev shell uses it, to pin the Rust toolchain from mise.toml.
+  inputs.rust-overlay = {
+    url = "github:oxalica/rust-overlay";
+    inputs.nixpkgs.follows = "nixpkgs";
+  };
 
   # Offered to someone who runs a command on this flake. A configuration that takes the flake
   # as an input names the cache in its own `nix.settings`.
@@ -11,7 +16,11 @@
   };
 
   outputs =
-    { self, nixpkgs }:
+    {
+      self,
+      nixpkgs,
+      rust-overlay,
+    }:
     let
       systems = [
         "x86_64-linux"
@@ -94,5 +103,12 @@
           };
         }
       );
+
+      devShells = forAllSystems (system: {
+        default = (pkgsFor system).callPackage ./nix/dev-shell.nix {
+          inherit rust-overlay;
+          strata = self.packages.${system}.strata;
+        };
+      });
     };
 }
