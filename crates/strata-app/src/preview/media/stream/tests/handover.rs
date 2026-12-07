@@ -173,6 +173,18 @@ fn hand_over(h: &mut Offscreen, size: MediaPreviewSize) -> bool {
     accepted.get()
 }
 
+fn decode(h: &mut Offscreen, size: [u32; 2], expanded: bool) {
+    h.runtime().update(move |a, tx| {
+        if let Viewer::Media(m) = &mut a.preview.viewer
+            && let Some(s) = &mut m.stream
+        {
+            crate::preview::media::decode(s, size, expanded, tx.clock());
+            tx.wake_after(Duration::ZERO);
+        }
+    });
+    h.turn();
+}
+
 /// Audio queued so far ends exactly where the last frame's lead ends, whichever decoder it came from.
 fn timeline_holds(h: &Offscreen) -> bool {
     let s = ls(h);
@@ -220,6 +232,17 @@ fn watch(h: &mut Offscreen, scenario: &Scenario, done: impl Fn(&Stream) -> bool)
             done(ls(h))
         }),
         "the handover did not finish: {}",
+        describe(h)
+    );
+}
+
+fn watch_idle(h: &mut Offscreen, scenario: &Scenario, done: impl Fn(&Stream) -> bool) {
+    assert!(
+        h.run_until(PATIENCE, |h| {
+            scenario.advance();
+            done(ls(h))
+        }),
+        "never reached: {}",
         describe(h)
     );
 }
@@ -291,6 +314,31 @@ fn a_handover_from_30_to_60_fps_keeps_the_audio_gapless() {
             assert_gapless_tone();
             let before = ls(&h).position_us;
             watch(&mut h, &scenario, |s| s.position_us > before + 200_000);
+        },
+    );
+}
+
+#[test]
+fn an_expanded_decode_request_hands_over_and_the_drawers_hands_back() {
+    crate::test_support::hosted(
+        module_path!().strip_prefix("strata_app::").unwrap(),
+        "an_expanded_decode_request_hands_over_and_the_drawers_hands_back",
+        |mut h| {
+            let scenario = play(&mut h, long_clip, DRAWER);
+            decode(&mut h, [640, 360], true);
+            let asked = ls(&h)
+                .handing_over()
+                .expect("a handover to the expanded size");
+            assert!(asked.expanded && asked.max_fps == 60, "{asked:?}");
+            watch(&mut h, &scenario, |s| s.decoding_size().expanded);
+            assert_eq!(SPAWNS.get(), 2, "one more decoder, not a restart");
+
+            decode(&mut h, [320, 180], false);
+            let back = ls(&h).handing_over().expect("a handover back");
+            assert!(!back.expanded && back.max_fps == 30, "{back:?}");
+            watch(&mut h, &scenario, |s| !s.decoding_size().expanded);
+            assert_eq!(SPAWNS.get(), 3);
+            assert!(live(&h).unwrap().st.playing());
         },
     );
 }
@@ -419,6 +467,28 @@ fn a_seek_cancels_a_handover_and_the_new_size_applies_to_the_restart() {
                 Some(60),
                 "the restart decodes at the size asked for"
             );
+        },
+    );
+}
+
+#[test]
+fn pausing_during_a_handover_still_ends_at_the_larger_size() {
+    crate::test_support::hosted(
+        module_path!().strip_prefix("strata_app::").unwrap(),
+        "pausing_during_a_handover_still_ends_at_the_larger_size",
+        |mut h| {
+            let scenario = play(&mut h, long_clip, DRAWER);
+            LATE.set(LateStart::Gated);
+            let expanded = MediaPreviewSize::expanded(640, 360);
+            assert!(hand_over(&mut h, expanded));
+            assert!(ls(&h).handing_over().is_some());
+            cmd(&mut h, MediaCommand::PlayPause);
+            LATE.set(LateStart::Normal);
+            watch_idle(&mut h, &scenario, |s| {
+                s.first_frame && s.header.is_some_and(|header| header.width == 64)
+            });
+            assert!(!ls(&h).playing, "still paused");
+            assert_eq!(ls(&h).decoding_size(), expanded);
         },
     );
 }

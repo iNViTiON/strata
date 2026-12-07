@@ -213,3 +213,78 @@ pub fn failing_after(
         _slot: slot,
     })
 }
+
+/// A decoder that runs the real helper's decode in this process, without the sandbox, and
+/// streams what it writes as a session would.
+pub fn helper_stream(source: &SandboxedMedia, start_tick: u32) -> Result<Session, String> {
+    let slot = WorkerSlot::acquire().ok_or("Media previews are busy (four active players)")?;
+    let slot = Arc::new(slot);
+    let worker_slot = slot.clone();
+    let cancellation = Cancellation::default();
+    let cancelled = cancellation.clone();
+    let (sender, receiver) = mpsc::sync_channel(QUEUED_PACKETS);
+    let directory = tempfile::tempdir().map_err(|error| error.to_string())?;
+    let pipe = directory.path().join("decoded");
+    rustix::fs::mkfifoat(
+        rustix::fs::CWD,
+        &pipe,
+        rustix::fs::Mode::RUSR | rustix::fs::Mode::WUSR,
+    )
+    .map_err(|error| error.to_string())?;
+    let size = source.size.normalized();
+    let arguments: Vec<String> = [
+        if source.audio_only {
+            "preview-audio"
+        } else {
+            "preview-media"
+        },
+        &source.path.to_string_lossy(),
+        &pipe.to_string_lossy(),
+        &super::super::command::media_size_argument(size),
+        "software",
+        &start_tick.to_string(),
+    ]
+    .map(str::to_owned)
+    .into();
+    let decoder = thread::spawn(move || crate::sandbox_helper::run(&arguments));
+    let worker = thread::spawn(move || {
+        let _slot = worker_slot;
+        let _directory = directory;
+        let Ok(mut reader) = std::fs::File::open(&pipe) else {
+            return;
+        };
+        let header = match Header::read(&mut reader, size, start_tick) {
+            Ok(header) => header,
+            Err(error) => {
+                let _sent = send(&sender, Event::Failed(error.to_string()), &cancelled);
+                return;
+            }
+        };
+        if send(&sender, Event::Prepared(header), &cancelled).is_err() {
+            return;
+        }
+        let mut packets = Decoder::new(header);
+        loop {
+            match packets.read(&mut reader) {
+                Ok(packet) => {
+                    let end = matches!(packet, Packet::End(_));
+                    if send(&sender, Event::Packet(packet), &cancelled).is_err() || end {
+                        break;
+                    }
+                }
+                Err(error) => {
+                    let _sent = send(&sender, Event::Failed(error.to_string()), &cancelled);
+                    break;
+                }
+            }
+        }
+        drop(reader);
+        let _ = decoder.join();
+    });
+    Ok(Session {
+        cancellation,
+        receiver,
+        worker,
+        _slot: slot,
+    })
+}
