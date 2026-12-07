@@ -439,3 +439,16 @@ fn decoder_cannot_reopen_or_mutate_a_read_only_source_descriptor() {
     assert!(before.mode() == after.mode() && before.mtime() == after.mtime());
     assert_eq!(std::fs::read(src.path()).expect("r"), SOURCE.as_bytes());
 }
+
+#[test]
+fn the_expanded_image_operation_has_its_own_wire_number_and_kind() {
+    let operation = Operation::PreviewImageExpanded;
+    assert_eq!(Operation::parse(operation as u8).ok(), Some(operation));
+    assert_ne!(operation as u8, Operation::PreviewImage as u8);
+    assert_eq!(
+        parse_operation(operation),
+        ParseOperation::PreviewImageExpanded
+    );
+    assert_eq!(invalid_output_label(operation), "Invalid preview render");
+    assert!(check_input_size(operation, super::super::MAX_RASTER_INPUT_BYTES + 1, false).is_err());
+}

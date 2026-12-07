@@ -471,6 +471,23 @@ Space preview never queues behind a scrolled directory's thumbnail flood. Both
 pools share the launcher thread, idle retirement, per-job isolation, and cache
 machinery; the cache keys results by source version *and* operation so a
 256-pixel thumbnail can never satisfy an 800-pixel preview of the same file.
+
+A preview presented larger than the drawer asks with `PreviewDetail::Expanded { width }`
+(`width` in device pixels); the drawer's `PreviewDetail::Standard` is unchanged.
+Expanded detail is a different render, not a resize of the standard one:
+
+| Content | Standard | Expanded |
+| --- | --- | --- |
+| Still image | `preview-image`, longest edge 800 px | `preview-image-expanded`, longest edge up to 2,880 px (native size for smaller images) |
+| Camera RAW | `preview-raw`, 800 px | unchanged |
+| PDF page | up to 1,400 x 1,800 px and 2.5 MP, within the viewer's width | up to 2,400 x 3,200 px and 7.68 MP, at the requested width; the helper receives a `:e` suffix on the size |
+
+Each expanded operation has its own output limit and its own cache key (the render
+cache keys on `expanded`, and PDF pages on their render size), so an expanded
+result never satisfies a standard request or the reverse, and an expanded result
+is never stored as a thumbnail. Expanded images and PDF pages keep the 512-MiB input
+cap and the helper's address-space and temporary-storage limits.
+
 Each preview still runs in a freshly forked, Landlock/seccomp-confined decoder
 with per-job resource limits — only the supervisor process is reused.
 

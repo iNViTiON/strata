@@ -88,6 +88,17 @@ fn preview_image(input: &Path, response: &mut Response) {
     }
 }
 
+fn preview_image_expanded(input: &Path, response: &mut Response) {
+    if let Ok(rendered) =
+        document_media::image_with_size(input, crate::sandbox::EXPANDED_IMAGE_EDGE)
+    {
+        if let Some(size) = rendered.source_size {
+            response.metadata = encode_dimensions(size);
+        }
+        response.png = rendered.png;
+    }
+}
+
 fn preview_raw(input: &Path, response: &mut Response) {
     if let Ok(png) = render_camera_raw_preview(input, 800) {
         if let Some(size) = raw_metadata::source_dimensions(input) {
@@ -112,6 +123,8 @@ pub fn browser_render(input: &Path, operation: Operation) -> Response {
         image(input, &mut response);
     } else if operation == Operation::PreviewImage {
         preview_image(input, &mut response);
+    } else if operation == Operation::PreviewImageExpanded {
+        preview_image_expanded(input, &mut response);
     } else if operation == Operation::PreviewRaw {
         preview_raw(input, &mut response);
     } else if let Some(metadata) = metadata(input, operation) {
