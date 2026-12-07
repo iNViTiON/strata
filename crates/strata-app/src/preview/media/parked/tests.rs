@@ -11,6 +11,7 @@ use strata_preview::{
     media::Header,
     sandbox::{MediaPreviewBackend, media::fixtures},
 };
+use strata_test_support::PrivateContext;
 
 use super::*;
 
@@ -68,9 +69,15 @@ fn source(name: &str) -> SandboxedMedia {
     }
 }
 
-fn run_until(parked: &Parked, done: impl Fn(&Parked) -> bool) {
+fn on_private_context(test: impl FnOnce(&glib::MainContext)) {
+    let context = PrivateContext::new();
+    context
+        .with_thread_default(|| test(&context))
+        .expect("private main context");
+}
+
+fn run_until(context: &glib::MainContext, parked: &Parked, done: impl Fn(&Parked) -> bool) {
     let deadline = Instant::now() + Duration::from_secs(5);
-    let context = glib::MainContext::default();
     while !done(parked) {
         assert!(Instant::now() < deadline, "parked decoder deadline");
         context.iteration(false);
@@ -81,29 +88,33 @@ fn run_until(parked: &Parked, done: impl Fn(&Parked) -> bool) {
 #[test]
 fn a_neighbor_opens_where_a_player_would_and_hands_over_what_it_read() {
     let _hook = Hook::install(recording);
-    let parked = Parked::start(source("clip.mp4"), 50).expect("a free preload worker");
-    run_until(&parked, Parked::is_ready);
-    assert_eq!(STARTS.with_borrow(Clone::clone), [0, 150]);
+    on_private_context(|context| {
+        let parked = Parked::start(source("clip.mp4"), 50).expect("a free preload worker");
+        run_until(context, &parked, Parked::is_ready);
+        assert_eq!(STARTS.with_borrow(Clone::clone), [0, 150]);
 
-    let mut larger = source("clip.mp4");
-    larger.size = MediaPreviewSize::new(1280, 720);
-    let mut audio = source("clip.mp4");
-    audio.audio_only = true;
-    assert!(parked.decodes(&larger));
-    assert!(!parked.decodes(&source("other.mp4")) && !parked.decodes(&audio));
+        let mut larger = source("clip.mp4");
+        larger.size = MediaPreviewSize::new(1280, 720);
+        let mut audio = source("clip.mp4");
+        audio.audio_only = true;
+        assert!(parked.decodes(&larger));
+        assert!(!parked.decodes(&source("other.mp4")) && !parked.decodes(&audio));
 
-    let promoted = parked.promote().expect("a free player slot");
-    assert_eq!(promoted.tick, 150);
-    assert!(matches!(
-        promoted.events.as_slice(),
-        [Event::Prepared(_), Event::Packet(Packet::Frame(_))]
-    ));
+        let promoted = parked.promote().expect("a free player slot");
+        assert_eq!(promoted.tick, 150);
+        assert!(matches!(
+            promoted.events.as_slice(),
+            [Event::Prepared(_), Event::Packet(Packet::Frame(_))]
+        ));
+    });
 }
 
 #[test]
 fn a_neighbor_whose_decoder_fails_is_reported_failed() {
     let _hook = Hook::install(|_, _| fixtures::failing_stream());
-    let parked = Parked::start(source("clip.mp4"), 0).expect("a free worker");
-    run_until(&parked, Parked::is_failed);
-    assert!(!parked.is_ready() && parked.promote().is_none());
+    on_private_context(|context| {
+        let parked = Parked::start(source("clip.mp4"), 0).expect("a free worker");
+        run_until(context, &parked, Parked::is_failed);
+        assert!(!parked.is_ready() && parked.promote().is_none());
+    });
 }
