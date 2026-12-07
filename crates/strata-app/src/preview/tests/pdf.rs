@@ -9,7 +9,9 @@ use strata_components::{
 };
 use strata_core::model::{FileEntry, Location};
 use strata_desktop::settings::{KeymapOverrides, TextSize};
-use strata_fs::services::{MediaPreviewSize, PdfTextIndex, PdfTextLayer, PreviewContent};
+use strata_fs::services::{
+    MediaPreviewSize, PdfTextIndex, PdfTextLayer, PreviewContent, PreviewDetail,
+};
 use strata_preview::sandbox::PDF_PASSWORD_PROTECTED;
 
 use super::*;
@@ -510,5 +512,42 @@ hosted_test!(
             );
             esc(&mut h);
         }
+    }
+);
+
+hosted_test!(
+    pdf_pages_ask_within_the_expanded_limits_once_rendered_expanded,
+    |h| {
+        let p = Recorded::default();
+        let _dir = show_pdf(&mut h, &p, PAGES, None);
+        assert!(h.run_until(PATIENCE, |_| p.count() == 1));
+        assert_eq!(p.request(0).detail, PreviewDetail::Standard);
+
+        h.runtime().update(|a, _| {
+            let Viewer::Pdf(pdf) = &mut a.preview.viewer else {
+                panic!("pdf");
+            };
+            pdf.render_expanded(true);
+        });
+        answer_page(&p, 0, PAGES, None);
+        assert!(h.run_until(PATIENCE, |_| p.count() == 2));
+        let request = p.request(1);
+        let PreviewDetail::Expanded { width } = request.detail else {
+            panic!("expanded: {:?}", request.detail);
+        };
+        assert!((16..=2_400).contains(&width), "{width}");
+
+        let caps = pdf::caps_for(true);
+        assert_eq!(
+            (caps.max_width, caps.max_height, caps.max_pixels),
+            (2_400, 3_200, 7_680_000)
+        );
+        assert_eq!(
+            (
+                pdf::caps_for(false).max_width,
+                pdf::caps_for(false).max_pixels
+            ),
+            (1_280, 2_500_000)
+        );
     }
 );

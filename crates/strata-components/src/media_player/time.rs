@@ -16,6 +16,8 @@ pub const SEEK_PAGE: Duration = Duration::from_secs(30);
 pub const HANDOFF_MARGIN: Duration = Duration::from_secs(1);
 /// The largest decode edge, in device pixels: `MediaPreviewSize::MAX_EDGE`.
 pub const MAX_DECODE_EDGE: u32 = 1280;
+/// The largest decode edge while the preview is expanded: `MediaPreviewSize::MAX_EXPANDED_EDGE`.
+pub const MAX_EXPANDED_DECODE_EDGE: u32 = 3840;
 /// The smallest decode edge: `MediaPreviewSize::new`'s clamp.
 pub const MIN_DECODE_EDGE: u32 = 16;
 pub const RESIZE_GROWTH: f64 = 0.08;
@@ -45,10 +47,24 @@ pub fn snapped_volume(volume: f32) -> f32 {
     ((volume / VOLUME_STEP).round() * VOLUME_STEP).clamp(0.0, 1.0)
 }
 
-pub fn decode_request(frame: [f32; 2], scale: f32) -> [u32; 2] {
-    let edge =
-        |x: f32| ((x * scale).round().max(0.0) as u32).clamp(MIN_DECODE_EDGE, MAX_DECODE_EDGE);
+pub fn decode_request(frame: [f32; 2], scale: f32, expanded: bool) -> [u32; 2] {
+    let max = if expanded {
+        MAX_EXPANDED_DECODE_EDGE
+    } else {
+        MAX_DECODE_EDGE
+    };
+    let edge = |x: f32| ((x * scale).round().max(0.0) as u32).clamp(MIN_DECODE_EDGE, max);
     [edge(frame[0]), edge(frame[1])]
+}
+
+/// `size` brought within the drawer's decode limit, keeping its proportions.
+pub fn standard_decode(size: [u32; 2]) -> [u32; 2] {
+    let longest = size[0].max(size[1]).max(1);
+    if longest <= MAX_DECODE_EDGE {
+        return size.map(|edge| edge.max(MIN_DECODE_EDGE));
+    }
+    let shrink = f64::from(MAX_DECODE_EDGE) / f64::from(longest);
+    size.map(|edge| ((f64::from(edge) * shrink).round() as u32).max(MIN_DECODE_EDGE))
 }
 
 pub fn needs_restart(decoded: [u32; 2], loaded: [u32; 2], wanted: [u32; 2]) -> bool {

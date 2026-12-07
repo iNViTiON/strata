@@ -10,8 +10,8 @@ use strata_core::{
     model::{SortDirection, SortKey},
 };
 use strata_desktop::settings::{
-    Preferences, SEARCH_ENTRY_LIMIT_CHOICES, SEARCH_TIME_LIMIT_CHOICES, TypingMode, UnitSystem,
-    sort_preferences,
+    ExpandedPreviewStyle, Preferences, SEARCH_ENTRY_LIMIT_CHOICES, SEARCH_TIME_LIMIT_CHOICES,
+    TypingMode, UnitSystem, sort_preferences,
 };
 use strata_kit::{icons::IconName, look::Look};
 
@@ -53,6 +53,8 @@ pub(super) fn build(ctx: PageCtx<'_>, menu_layer: &mut Vec<El>) -> Vec<El> {
         language_and_units(ctx, menu_layer),
         section_heading(ctx, "browsing", "BROWSING"),
         browsing_section(ctx, menu_layer),
+        section_heading(ctx, "expanded-preview", "EXPANDED PREVIEW"),
+        expanded_preview_section(ctx, menu_layer),
         section_heading(ctx, "search", "SEARCH & FILTERING"),
         search_section(ctx, menu_layer),
         section_heading(ctx, "sidebar", "SIDEBAR"),
@@ -90,6 +92,62 @@ fn language_and_units(ctx: PageCtx<'_>, menu_layer: &mut Vec<El>) -> Option<El> 
                     "For things like distances, heights and volumes.",
                 ),
                 units,
+            ),
+        ],
+    )
+}
+
+fn expanded_preview_section(ctx: PageCtx<'_>, menu_layer: &mut Vec<El>) -> Option<El> {
+    let app = ctx.app;
+    let prefs = shell::preferences(app);
+    let current = prefs.expanded_preview_style;
+    let choices = [
+        ("Overlay", ExpandedPreviewStyle::Overlay),
+        ("Fullscreen window", ExpandedPreviewStyle::Fullscreen),
+    ];
+    let current_label = choices
+        .iter()
+        .find_map(|&(label, style)| (style == current).then(|| tr(label)))
+        .unwrap_or_else(|| tr("Overlay"));
+    let style = choice_menu(
+        ctx,
+        ChoiceSpec {
+            id: "expanded-preview-style",
+            title: "Expanded preview style",
+            current: current_label,
+            disabled: false,
+            options: choices
+                .into_iter()
+                .map(|(label, style)| {
+                    ChoiceOption::new(tr(label), current == style, move |app, _| {
+                        shell::saved(app).change(|s| s.expanded_preview_style = style);
+                    })
+                })
+                .collect(),
+        },
+        menu_layer,
+    );
+    group_card(
+        &app.look,
+        vec![
+            option_row(
+                ctx,
+                RowSpec::new(
+                    "expanded-preview-style",
+                    "Expanded preview style",
+                    "Overlay is a large layer over the window. Fullscreen window also takes the window itself full screen.",
+                ),
+                style,
+            ),
+            pref_switch(
+                ctx,
+                RowSpec::new(
+                    "expanded-preview-shift",
+                    "Hold Shift to control the preview",
+                    "In the expanded preview, Shift + arrows seek, scroll, turn pages, or pan; plain arrows move to the previous or next file. Turn off to swap them.",
+                ),
+                prefs.expanded_preview_shift_controls,
+                |s, on| s.expanded_preview_shift_controls = on,
             ),
         ],
     )

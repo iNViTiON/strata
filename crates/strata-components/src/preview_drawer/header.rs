@@ -153,6 +153,9 @@ fn header_controls<S: 'static>(
     if let Some(on) = caps.wrap {
         push(wrap_button(shared, on, look), look.frame.control);
     }
+    if parts.expandable {
+        push(expand_button(shared, look), look.frame.control);
+    }
     push(close_button(shared, look), look.frame.control);
     HeaderControls { els, width }
 }
@@ -222,6 +225,42 @@ fn open_button<S: 'static>(shared: &Shared<S>, disabled: bool, look: &Look) -> E
         },
         look,
         move |s: &mut S, tx: &mut Tx| sh.emit(s, DrawerIntent::Open, tx),
+    )
+}
+
+fn expand_button<S: 'static>(shared: &Shared<S>, look: &Look) -> El {
+    let sh = shared.clone();
+    action_button(
+        Action {
+            key: "preview-expand",
+            icon: IconName::Fullscreen,
+            label: &shared.labels.expand,
+            active: false,
+            disabled: false,
+        },
+        look,
+        move |s: &mut S, tx: &mut Tx| sh.emit(s, DrawerIntent::Expand, tx),
+    )
+}
+
+/// A header-sized icon button in the preview header's style, for hosts that draw a header of their own.
+pub fn icon_button<S: 'static>(
+    key: &str,
+    icon: IconName,
+    label: &str,
+    look: &Look,
+    on_press: impl Fn(&mut S, &mut Tx) + 'static,
+) -> El {
+    action_button(
+        Action {
+            key,
+            icon,
+            label,
+            active: false,
+            disabled: false,
+        },
+        look,
+        on_press,
     )
 }
 

@@ -215,10 +215,11 @@ fn render(
     cancellation: &Cancellation,
     sender: &mpsc::SyncSender<Event>,
 ) -> Result<(), String> {
+    let size = source.size.normalized();
     let operation = if source.audio_only {
-        ParseOperation::PreviewAudio(source.size)
+        ParseOperation::PreviewAudio(size)
     } else {
-        ParseOperation::PreviewMedia(source.size)
+        ParseOperation::PreviewMedia(size)
     };
     let (mut child, _output, hold) =
         spawn_helper(source, operation, Some(start_tick), cancellation)?;
@@ -246,7 +247,7 @@ fn consume(
         deadline: Instant::now() + STARTUP_TIMEOUT,
         cancellation,
     };
-    let header = Header::read(&mut reader, source.size, start_tick)?;
+    let header = Header::read(&mut reader, source.size.normalized(), start_tick)?;
     send(sender, Event::Prepared(header), cancellation).map_err(io::Error::other)?;
     let mut decoder = Decoder::new(header);
     loop {

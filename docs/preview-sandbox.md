@@ -471,6 +471,23 @@ Space preview never queues behind a scrolled directory's thumbnail flood. Both
 pools share the launcher thread, idle retirement, per-job isolation, and cache
 machinery; the cache keys results by source version *and* operation so a
 256-pixel thumbnail can never satisfy an 800-pixel preview of the same file.
+
+A preview presented larger than the drawer asks with `PreviewDetail::Expanded { width }`
+(`width` in device pixels); the drawer's `PreviewDetail::Standard` is unchanged.
+Expanded detail is a different render, not a resize of the standard one:
+
+| Content | Standard | Expanded |
+| --- | --- | --- |
+| Still image | `preview-image`, longest edge 800 px | `preview-image-expanded`, longest edge up to 2,880 px (native size for smaller images) |
+| Camera RAW | `preview-raw`, 800 px | unchanged |
+| PDF page | up to 1,400 x 1,800 px and 2.5 MP, within the viewer's width | up to 2,400 x 3,200 px and 7.68 MP, at the requested width; the helper receives a `:e` suffix on the size |
+
+Each expanded operation has its own output limit and its own cache key (the render
+cache keys on `expanded`, and PDF pages on their render size), so an expanded
+result never satisfies a standard request or the reverse, and an expanded result
+is never stored as a thumbnail. Expanded images and PDF pages keep the 512-MiB input
+cap and the helper's address-space and temporary-storage limits.
+
 Each preview still runs in a freshly forked, Landlock/seccomp-confined decoder
 with per-job resource limits — only the supervisor process is reused.
 
@@ -639,8 +656,8 @@ deadlocks with sparse/VFR video or attached cover art. Both processes remain in
 one sandbox, with access to the same single input. Cover art in a video preview
 is decoded once in software and retained alongside audio; audio files play
 through an audio-only session that never decodes artwork into frames.
-Video timing is normalized **inside the sandbox** to 30 fps, including holding
-VFR/GIF frames. Audio is 48 kHz, stereo, interleaved signed 16-bit little-endian
+Video timing is normalized **inside the sandbox** to 30 fps (an expanded request may
+use 60, see below), including holding VFR/GIF frames. Audio is 48 kHz, stereo, interleaved signed 16-bit little-endian
 PCM. Resampling preserves gaps/offsets relative to the common source timeline.
 
 Previews play **the entire source**, without a 30-second playback cap. Seeking
@@ -666,17 +683,61 @@ linearly, and storyboards are rejected.
 Files without a reported duration play until decoded EOF. Their timeline remains
 unknown and seeking is disabled until the actual end is established; pause/idle
 resume still retains the playback position. The wire's representable terminal
-tick (about 4.5 years at 30 fps) is an arithmetic ceiling and unknown-duration
+tick (about 2.3 years at 60 fps) is an arithmetic ceiling and unknown-duration
 sentinel, not a practical preview-length policy.
 
-The decode rectangle follows the pane's logical size times display scale, capped
-at 1280 pixels on either axis. Frames preserve display aspect ratio, including
+The decode rectangle follows the pane's logical size times display scale. The
+drawer's is capped at 1280 pixels on either axis. An **expanded** request
+(`MediaPreviewSize::expanded`, `expanded` and `max_fps` on the size) is as large as it
+is shown, up to 3840 pixels on an edge and about 9.2 megapixels (the caller also
+bounds it by the monitor), scales with the slower, sharper `bilinear` filter instead
+of `fast_bilinear`, and is never larger than the source. Every size is limited again
+wherever it crosses a process boundary (`MediaPreviewSize::normalized`): when the
+sandbox command line is built, in the helper, and when the header is validated.
+Frames preserve display aspect ratio, including
 sample aspect ratio/right-angle rotation, without unnecessarily enlarging small
 sources. Resizes settle for 250 ms; the previous texture remains visible.
 Shrinking the pane never restarts decoding: the larger frames are downsampled on
 screen and the next seek or restart adopts the smaller size. Growing restarts at
 the current playback position only when the fitted frame would grow by 8 % or
-more, so a resize costs at most one restart. A paused resize/seek stays paused. Mute/volume preferences initialize and update every player's raw-audio
+more, so a resize costs at most one restart. A paused resize/seek stays paused.
+
+### Frame rate of expanded requests
+
+An expanded request decodes at the source's own rate when it is above 30 fps, as
+60 fps, so a 60 fps recording is not thinned to half its frames. The rate is capped
+by the request's `max_fps` (60 only from a screen that refreshes at about 55 Hz or
+faster) and by a frame-size budget: above 2560 x 1440 pixels (`FAST_FRAME_PIXELS`) a
+frame is too large to carry through the decoder pipe at 60 a second, so a larger
+picture keeps its resolution at 30 fps. The drawer, covers, GIFs and animated WebP
+always decode at 30. Both rates count ticks on the same 30 fps seek grid, which is
+where a decode starts: a request for grid tick `t` starts a 60 fps decoder at its
+tick `2t`, and the header's `start_tick` is in the decoder's own ticks.
+
+### Changing a playing stream's size without a restart
+
+`Stream::hand_over(size)` (`strata-app`, `preview/media/stream/handover.rs`) changes the
+decode size or frame rate of a **playing** stream without stopping it. A second
+decoder starts at the new size a little ahead of the playhead (about 1.2 times the
+first decoder's measured start-up time, between 250 ms and 1.5 s) and decodes in the
+background while the first keeps playing. When the first decoder delivers a frame at
+the same moment as a frame the second has ready (two ticks are the same moment when
+they are equal on the seek grid), the stream switches: earlier frames and audio came
+from the first decoder, later ones from the second, and the audio output and the
+playback clock carry on unchanged. The second decoder's first record carries its
+whole two-second audio lead, all of which but its last block the first decoder has
+already delivered, so only that last block is kept, and its first 10 ms are
+cross-faded from the first decoder's, because decoders that start from a seek can land
+a few samples apart (AAC is sample-exact; Opus is 16-32 samples off, an audible click
+without the fade). The audio timeline is counted in 48 kHz samples from the point the
+clock started, never in rounded microseconds, so it stays exact across a change of rate.
+
+If no worker is free the first decoder keeps its size and the switch is tried again
+every 250 ms; a second decoder that fails, ends early, or does not line up within 4 s
+is dropped; a seek, restart, pause, or the end of the clip cancels the handover. `hand_over` returns `false` when the stream is not playing or is still
+starting, and the caller restarts the plain way with `set_size`; a handover too close
+to the end of the clip to be worth a second decoder keeps the old decode and only
+records the size for the next restart. Mute/volume preferences initialize and update every player's raw-audio
 output live; backend preference changes apply on the next preview request.
 
 ## Audio previews
@@ -851,24 +912,33 @@ within that window spawns no decoder.
 
 ## Wire validation and budgets
 
-The versioned `STRRAW01` little-endian protocol has a 40-byte header: magic,
+The versioned `STRRAW02` little-endian protocol has a 48-byte header: magic,
 width, height, exact RGBA stride, audio-present flag, duration in microseconds,
-starting tick, and a zero reserved field. Each 24-byte record contains its type,
+starting tick (in the decoder's own ticks), the decoder's frame rate and the
+source's own frame rate (each 30 or 60), and a flags word (bit 0: raw video stream;
+all other bits must be zero). Each 24-byte record contains its type,
 tick, timestamp, and video/audio lengths. Frame records are followed by exactly
 those payloads; an explicit end record has no payload. EOF alone is not success.
 
 The parent independently checks:
 
-- version/reserved fields, flags, requested dimensions, stride, and arithmetic;
+- version, flags, requested dimensions, stride, and arithmetic;
 - positive duration within the `u32` terminal-tick range and the requested start
   tick; the maximum representable duration denotes an unknown source duration;
 - strictly consecutive ticks below the declared duration, exact
-  `floor(tick * 1,000,000 / 30)` timestamps, and an end tick that cannot overflow;
-- video length exactly `width * height * 4`, at most 6,553,600 bytes;
-- PCM length exactly 6,400 bytes per tick (1,600 stereo samples); the first
-  record of a generation carries 61 blocks because audio runs 60 ticks (2 s)
-  ahead of video, and the last block is truncated to the advertised content
-  duration before audio output;
+  `floor(tick * 1,000,000 / fps)` timestamps, and an end tick that cannot overflow;
+- a frame rate the request allowed: 30, or 60 only for an expanded request whose
+  `max_fps` is 60, while the frame has no more than 3,686,400 pixels (2560 x 1440), so
+  resolution comes before frame rate, and never above the source's own rate;
+- a start tick equal to the requested one on the 30 fps seek grid, times the
+  decoder's rate over 30;
+- video length exactly `width * height * 4`, at most 6,553,600 bytes (36,864,000 for
+  an expanded request);
+- PCM length exactly 192,000 / fps bytes per tick (1,600 stereo samples at 30 fps,
+  800 at 60); the first record of a generation carries one block per tick of the
+  2-second audio lead plus its own (61 blocks at 30 fps, 121 at 60) because audio
+  runs that far ahead of video, and the last block is truncated to the advertised
+  content duration, to the exact sample, before audio output;
 - end timestamp/lengths, no trailing output, and successful helper exit.
 
 Lengths are checked **before allocation**. Helper buffers cannot mutate GPU textures:
@@ -877,8 +947,10 @@ via `Pixels`, with no shared writable memory between the helper and the UI proce
 
 The worker-to-UI queue holds three records, the presentation queue three frames,
 and a worker may hold one pending frame. Including the displayed CPU frame,
-that is at most eight directly application-held frames (50 MiB at the maximum
-square size), plus small audio buffers and bounded kernel pipes. Audio never
+that is at most eight directly application-held frames (50 MiB at the drawer's
+maximum square size, about 280 MiB for the largest expanded frames; a handover
+adds the second decoder's own three queued records and one pending frame, only
+while it catches up), plus small audio buffers and bounded kernel pipes. Audio never
 pins frames to stay ahead of a slow sink: the first record of a generation
 carries a 2-second PCM lead and later records run that far ahead of their frame,
 so a sink that only starts once its own buffer fills, or whose device delay is

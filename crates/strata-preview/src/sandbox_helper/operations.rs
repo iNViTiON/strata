@@ -215,6 +215,7 @@ const RENDERS: &[(&[&str], Render)] = &[
         Ok(archive_cover::render(request.input, request.cover_format()?, 800)?.into())
     }),
     (&["preview-image", "document-image"], preview_image),
+    (&["preview-image-expanded"], preview_image_expanded),
     (&["document-mermaid"], |request| {
         Ok(document_media::mermaid(request.input)?.into())
     }),
@@ -240,6 +241,16 @@ fn size_metadata(size: Option<(i32, i32)>) -> Option<String> {
 
 fn preview_image(request: &Request<'_>) -> Result<Rendered, String> {
     let rendered = document_media::image_with_size(request.input, 800)?;
+    Ok(Rendered {
+        png: rendered.png,
+        metadata: size_metadata(rendered.source_size),
+        text_layer: None,
+    })
+}
+
+fn preview_image_expanded(request: &Request<'_>) -> Result<Rendered, String> {
+    let rendered =
+        document_media::image_with_size(request.input, crate::sandbox::EXPANDED_IMAGE_EDGE)?;
     Ok(Rendered {
         png: rendered.png,
         metadata: size_metadata(rendered.source_size),

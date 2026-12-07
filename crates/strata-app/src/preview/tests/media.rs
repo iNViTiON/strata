@@ -236,6 +236,8 @@ fn run_video_gif_audio(mut h: Offscreen) {
             audio: true,
             duration_us: 10_000_000,
             start_tick,
+            fps: 30,
+            native_fps: 30,
             raw_video: false,
         };
         fixtures::stream_tone(hdr, 1_000.0)
