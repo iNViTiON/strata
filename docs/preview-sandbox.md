@@ -714,7 +714,30 @@ always decode at 30. Both rates count ticks on the same 30 fps seek grid, which 
 where a decode starts: a request for grid tick `t` starts a 60 fps decoder at its
 tick `2t`, and the header's `start_tick` is in the decoder's own ticks.
 
-Mute/volume preferences initialize and update every player's raw-audio
+### Changing a playing stream's size without a restart
+
+`Stream::hand_over(size)` (`strata-app`, `preview/media/stream/handover.rs`) changes the
+decode size or frame rate of a **playing** stream without stopping it. A second
+decoder starts at the new size a little ahead of the playhead (about 1.2 times the
+first decoder's measured start-up time, between 250 ms and 1.5 s) and decodes in the
+background while the first keeps playing. When the first decoder delivers a frame at
+the same moment as a frame the second has ready (two ticks are the same moment when
+they are equal on the seek grid), the stream switches: earlier frames and audio came
+from the first decoder, later ones from the second, and the audio output and the
+playback clock carry on unchanged. The second decoder's first record carries its
+whole two-second audio lead, all of which but its last block the first decoder has
+already delivered, so only that last block is kept, and its first 10 ms are
+cross-faded from the first decoder's, because decoders that start from a seek can land
+a few samples apart (AAC is sample-exact; Opus is 16-32 samples off, an audible click
+without the fade). The audio timeline is counted in 48 kHz samples from the point the
+clock started, never in rounded microseconds, so it stays exact across a change of rate.
+
+If no worker is free the first decoder keeps its size and the switch is tried again
+every 250 ms; a second decoder that fails, ends early, or does not line up within 4 s
+is dropped; a seek, restart, pause, or the end of the clip cancels the handover. `hand_over` returns `false` when the stream is not playing or is still
+starting, and the caller restarts the plain way with `set_size`; a handover too close
+to the end of the clip to be worth a second decoder keeps the old decode and only
+records the size for the next restart. Mute/volume preferences initialize and update every player's raw-audio
 output live; backend preference changes apply on the next preview request.
 
 ## Audio previews
