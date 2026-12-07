@@ -59,7 +59,7 @@ struct Inner {
     /// Its header and first picture, which the player takes as already received.
     events: Vec<Event>,
     stage: Stage,
-    timer: Option<glib::SourceId>,
+    timer: Option<glib::JoinHandle<()>>,
 }
 
 pub(in crate::preview) struct Parked {
@@ -86,16 +86,18 @@ impl Parked {
             timer: None,
         }));
         let weak = Rc::downgrade(&inner);
-        let timer = glib::timeout_add_local(POLL, move || {
-            let Some(inner) = weak.upgrade() else {
-                return glib::ControlFlow::Break;
-            };
-            let mut inner = inner.borrow_mut();
-            if inner.advance() == Stage::Decoding {
-                return glib::ControlFlow::Continue;
+        let timer = glib::MainContext::ref_thread_default().spawn_local(async move {
+            loop {
+                glib::timeout_future(POLL).await;
+                let Some(inner) = weak.upgrade() else {
+                    return;
+                };
+                let mut inner = inner.borrow_mut();
+                if inner.advance() != Stage::Decoding {
+                    inner.timer = None;
+                    return;
+                }
             }
-            inner.timer = None;
-            glib::ControlFlow::Break
         });
         inner.borrow_mut().timer = Some(timer);
         Ok(Self { inner })
@@ -138,7 +140,7 @@ impl Parked {
 impl Drop for Parked {
     fn drop(&mut self) {
         if let Some(timer) = self.inner.borrow_mut().timer.take() {
-            timer.remove();
+            timer.abort();
         }
     }
 }
