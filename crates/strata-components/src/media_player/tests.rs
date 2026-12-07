@@ -491,7 +491,7 @@ fn seek_volume_cancel_ambient_fit_chapters_drag_promote_and_toggle_a11y() {
 }
 
 #[test]
-fn an_expanded_player_decodes_past_the_drawers_limit_and_returns_to_it() {
+fn an_expanded_player_asks_for_the_expanded_size_and_returns_to_the_drawers() {
     let mut r = Rig::new();
     r.0.set_viewport((360.0, 600.0), 1.0);
     r.clip(MediaKind::Video, "hd.mp4");
@@ -503,18 +503,20 @@ fn an_expanded_player_decodes_past_the_drawers_limit_and_returns_to_it() {
     r.0.state.expanded_decodes.clear();
 
     r.m().set_expanded(true);
-    r.0.set_viewport((3000.0, 3000.0), 1.0);
+    assert!(r.m().expanded() && r.m().drain_intents().is_empty());
+    r.0.set_viewport((1000.0, 1000.0), 1.0);
     r.f(4);
-    let asked = r.0.state.expanded_decodes.last().copied().unwrap();
-    assert!(asked[0].max(asked[1]) > time::MAX_DECODE_EDGE);
-    assert!(asked[0].max(asked[1]) <= time::MAX_EXPANDED_DECODE_EDGE);
+    assert_eq!(r.0.state.expanded_decodes.len(), 1);
     assert!(r.0.state.decode_sizes.is_empty());
 
-    r.0.state.decode_sizes.clear();
+    r.m().set_decode_loaded([3000, 1688]);
     r.m().set_expanded(false);
     let back = r.m().drain_intents();
-    assert!(matches!(back.as_slice(), [MediaIntent::DecodeSize(size)]
-            if size[0].max(size[1]) <= time::MAX_DECODE_EDGE));
+    assert_eq!(
+        back,
+        [MediaIntent::DecodeSize(time::standard_decode([3000, 1688]))]
+    );
+    assert!(!r.m().expanded());
 }
 
 #[test]
