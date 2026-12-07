@@ -398,6 +398,17 @@ pub(crate) fn active_key_handle(app: &App) -> Option<KeyHandle> {
     }
 }
 
+/// The `KeyHandle` of every collection: the filter results, each column, Icons and List.
+pub(crate) fn all_key_handles(app: &App) -> Vec<KeyHandle> {
+    let mut handles = vec![
+        app.filter.pane.keys_handle.clone(),
+        app.icons.single.keys_handle.clone(),
+        app.list.single.keys_handle.clone(),
+    ];
+    handles.extend(app.columns.key_handles());
+    handles
+}
+
 pub(crate) fn run_collection_command(app: &mut App, command: Nav, tx: &mut Tx) -> bool {
     let Some(handle) = active_key_handle(app) else {
         return false;

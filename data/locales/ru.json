@@ -1625,5 +1625,11 @@
   "The terminal emulator for opening folders and running commands.": "Эмулятор терминала для открытия папок и запуска команд.",
   "The command line to start the terminal, including any arguments.": "Командная строка для запуска терминала, включая аргументы.",
   "e.g. st -f mono": "напр. st -f mono",
-  "settings_keywords.terminal": "терминал эмулятор консоль оболочка команда приглашение пользовательский автоматически определение"
+  "settings_keywords.terminal": "терминал эмулятор консоль оболочка команда приглашение пользовательский автоматически определение",
+  "Default typing mode": "Режим ввода по умолчанию",
+  "Vim keys": "Клавиши Vim",
+  "Jump to name": "Переход по имени",
+  "What letters do while Type to search is off. Vim keys keep h, j, k and l as arrows and start jumping with /; Jump to name jumps to the file whose name starts with what you type.": "Что делают буквы, пока выключен «Поиск при вводе». В режиме «Клавиши Vim» h, j, k и l остаются стрелками, а переход начинается по /; «Переход по имени» выделяет файл, имя которого начинается с введённых символов.",
+  "Type a name": "Введите имя",
+  "settings_keywords.typing-mode": "переход перейти имя префикс ввод vim клавиши hjkl буквы"
 }

@@ -237,7 +237,7 @@
   "Copy / cut selected items": "複製 / 剪下選取項目",
   "Copy or move?": "複製或移動？",
   "Copy path / name": "複製路徑 / 名稱",
-  "Copy path / pin a folder (type-to-search off)": "複製路徑 / 釘選資料夾（關閉輸入搜尋）",
+  "Copy path / pin a folder (Vim keys, type-to-search off)": "複製路徑 / 釘選資料夾（Vim 鍵，關閉輸入搜尋）",
   "Copy the selection to a folder": "將選取項目複製到資料夾",
   "Could not back up %{path}: %{error}": "無法備份 %{path}：%{error}",
   "Could not check integration status: %{error}": "無法檢查整合狀態：%{error}",
@@ -656,7 +656,7 @@
   "Safe replacement is unavailable at this destination": "此目的地無法安全取代",
   "Safe replacement is unavailable for this source": "此來源無法安全取代",
   "Safe to remove": "可安全移除",
-  "Same as %{keys} (type-to-search off)": "與 %{keys} 相同（已關閉輸入即搜尋）",
+  "Same as %{keys} (Vim keys, type-to-search off)": "與 %{keys} 相同（Vim 鍵，已關閉輸入即搜尋）",
   "Save over that file after confirming": "確認後覆寫該檔案",
   "Save the files in the current folder": "儲存目前資料夾中的檔案",
   "Save the name in the current folder": "在目前資料夾儲存名稱",
@@ -1175,5 +1175,8 @@
   "“%{name}” is no longer there, so the move could not be redone. The replaced original is still in Trash.": "“%{name}” 已不在該位置，因此無法重做移動。被取代的原始項目仍在垃圾桶中。",
   "The moved items are no longer there, so the move could not be undone. Their replaced originals are still in Trash.": "已移動的項目已不在該位置，因此無法復原移動。被取代的原始項目仍在垃圾桶中。",
   "The moved items are no longer there, so the move could not be redone. Their replaced originals are still in Trash.": "已移動的項目已不在該位置，因此無法重做移動。被取代的原始項目仍在垃圾桶中。",
-  "%{reason} Open Settings → Diagnostics to check the preview sandbox.": "%{reason} 請開啟「設定」→「診斷」檢查預覽沙盒。"
+  "%{reason} Open Settings → Diagnostics to check the preview sandbox.": "%{reason} 請開啟「設定」→「診斷」檢查預覽沙盒。",
+  "Jump to the file whose name starts with what you type (type-to-search off)": "跳到名稱以所輸入內容開頭的檔案（已關閉輸入即搜尋）",
+  "%{keys} while jumping to a name": "依名稱跳轉時按 %{keys}",
+  "Next / previous match": "下一個 / 上一個符合項目"
 }

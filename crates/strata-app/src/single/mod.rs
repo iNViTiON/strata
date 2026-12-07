@@ -6,7 +6,7 @@ use rune::{Align, El, Mods, Tx, WheelEvent, col};
 use strata_components::{
     collection::{
         element::{Activation, Collection, CollectionState, Describe, Intent, RowMarks},
-        keyboard::{KeyHandle, KeySettings, Keyboard, Letters, NothingToSelect},
+        keyboard::{KeyHandle, KeySettings, Keyboard, NothingToSelect},
         marquee::Marquee,
         pointer::{ClickModes, PointerIntent, PointerSettings},
     },
@@ -254,14 +254,14 @@ fn autoscroll_settings(app: &App) -> AutoscrollSettings {
     settings
 }
 
-fn live_keys(app: &App, single: &Single) -> KeySettings {
+fn live_keys(app: &App, single: &Single, jumps: bool) -> KeySettings {
     let settings = shell::preferences(app);
     let mut keys = if settings.tenxer_mode {
         KeySettings::tenxer()
     } else if settings.type_to_search {
         KeySettings::default()
     } else {
-        KeySettings::default().letters(Letters::Arrows)
+        crate::jump_to_name::untyped_keys(settings, jumps)
     };
     keys.wrap_rows = single.wrap_rows;
     keys.left_leaves_without_cursor = single.left_leaves;
@@ -295,7 +295,7 @@ pub(crate) fn collection<V: SinglePane>(app: &App) -> Collection<App> {
     .name(title::<V>(app))
     .description(described::<V>(app))
     .announce(|_: &App, a| crate::footer::selection_announcement(a))
-    .settings(live_keys(app, single))
+    .settings(live_keys(app, single, true))
     .settings(live_pointer::<V>(app))
     .settings(autoscroll_settings(app))
     .describe(Describe::new(
@@ -351,7 +351,7 @@ pub(crate) fn results<V: SinglePane>(app: &App) -> Collection<App> {
     ))
     .name(tr(filter::pane::SEARCH_RESULTS))
     .announce(|_: &App, a| crate::footer::selection_announcement(a))
-    .settings(live_keys(app, single))
+    .settings(live_keys(app, single, false))
     .settings(live_pointer::<V>(app).missing_anchor_stays(true))
     .settings(autoscroll_settings(app))
     .describe(Describe::new(

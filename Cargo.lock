@@ -4692,6 +4692,7 @@ dependencies = [
  "strata-kit",
  "syntect",
  "two-face",
+ "unicode-normalization",
  "unicode-segmentation",
  "unicode-width",
 ]

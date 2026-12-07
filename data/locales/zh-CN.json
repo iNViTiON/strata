@@ -1625,5 +1625,11 @@
   "The terminal emulator for opening folders and running commands.": "用于打开文件夹和运行命令的终端模拟器。",
   "The command line to start the terminal, including any arguments.": "启动终端的命令行，包括任何参数。",
   "e.g. st -f mono": "例如：st -f mono",
-  "settings_keywords.terminal": "终端 模拟器 控制台 shell 命令 提示符 自定义 自动 检测"
+  "settings_keywords.terminal": "终端 模拟器 控制台 shell 命令 提示符 自定义 自动 检测",
+  "Default typing mode": "默认键入模式",
+  "Vim keys": "Vim 键",
+  "Jump to name": "按名称跳转",
+  "What letters do while Type to search is off. Vim keys keep h, j, k and l as arrows and start jumping with /; Jump to name jumps to the file whose name starts with what you type.": "关闭“键入即搜索”时字母键的作用。“Vim 键”让 h、j、k、l 保持为方向键，并以 / 开始跳转；“按名称跳转”会跳到名称以所键入内容开头的文件。",
+  "Type a name": "输入名称",
+  "settings_keywords.typing-mode": "跳转 名称 前缀 键入 vim 键 hjkl 字母"
 }
