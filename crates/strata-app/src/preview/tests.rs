@@ -74,6 +74,7 @@ macro_rules! hosted_test {
 
 mod chooser;
 mod document_media_colors;
+mod expanded;
 mod filter_listing;
 mod focus_ring;
 mod follow;

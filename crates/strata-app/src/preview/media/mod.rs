@@ -19,7 +19,7 @@ use strata_desktop::keys::{
     Keys as Shown,
     bindings::{MEDIA_MUTE, MEDIA_NEXT, MEDIA_PLAY_PAUSE, MEDIA_PREVIOUS},
 };
-use strata_fs::services::{SandboxedMedia, is_raw_video_stream};
+use strata_fs::services::{MediaPreviewSize, SandboxedMedia, is_raw_video_stream};
 
 use super::{
     labels,
@@ -985,11 +985,40 @@ fn apply_viewer_intent(
             stream.pause(tx.clock());
         }
         MediaIntent::Seek(to) => stream.seek(to, tx.clock()),
-        MediaIntent::DecodeSize(size) => stream.resize(size, tx.clock()),
+        MediaIntent::DecodeSize(size) => decode(stream, size, false, tx.clock()),
+        MediaIntent::DecodeExpandedSize(size) => decode(stream, size, true, tx.clock()),
         MediaIntent::SetVolume { .. }
         | MediaIntent::StoryboardWanted
         | MediaIntent::Step(_)
         | MediaIntent::HandOff { .. } => {}
+    }
+}
+
+/// Lets the player decode as large as the way the preview is presented allows.
+pub(super) fn follow_presentation(app: &mut App) {
+    let expanded = app.preview.presentation.detail().is_expanded();
+    if let Viewer::Media(media) = &mut app.preview.viewer {
+        media.state.set_expanded(expanded);
+    }
+}
+
+/// Decodes at `size`. Moving between the drawer's and the expanded size hands a
+/// playing stream over to a second decoder instead of restarting it.
+fn decode(stream: &mut Stream, size: [u32; 2], expanded: bool, now: f64) {
+    let current = stream
+        .handing_over()
+        .unwrap_or_else(|| stream.decoding_size());
+    if !expanded && !current.expanded {
+        stream.resize(size, now);
+        return;
+    }
+    let size = if expanded {
+        super::expanded::media_size(size)
+    } else {
+        MediaPreviewSize::new(size[0] as i32, size[1] as i32)
+    };
+    if !stream.hand_over(size, now) {
+        stream.set_size(size, now);
     }
 }
 
