@@ -19,16 +19,37 @@ pub fn stream_tone(header: Header, frequency_hz: f32) -> Result<Session, String>
 
 fn stream_with_tone(header: Header, end: u64, tone_hz: Option<f32>) -> Result<Session, String> {
     let slot = WorkerSlot::acquire().ok_or("Media previews are busy (four active players)")?;
+    Ok(synthetic(header, end, slot, Duration::ZERO, tone_hz))
+}
+
+pub fn stream_preload(header: Header) -> Result<Session, String> {
+    stream_preload_after_header(header, Duration::ZERO)
+}
+
+/// A preload worker whose first frame follows its header after `hold`, as a slow decoder's would.
+pub fn stream_preload_after_header(header: Header, hold: Duration) -> Result<Session, String> {
+    let slot = WorkerSlot::acquire_preload().ok_or("Neighbor previews are using every worker")?;
+    Ok(synthetic(header, header.duration_us, slot, hold, None))
+}
+
+fn synthetic(
+    header: Header,
+    end: u64,
+    slot: WorkerSlot,
+    hold: Duration,
+    tone_hz: Option<f32>,
+) -> Session {
     let slot = Arc::new(slot);
     let worker_slot = slot.clone();
     let cancellation = Cancellation::default();
     let cancelled = cancellation.clone();
     let (sender, receiver) = mpsc::sync_channel(QUEUED_PACKETS);
     let worker = thread::spawn(move || {
-        let _slot = worker_slot;
-        if send(&sender, Event::Prepared(header), &cancelled).is_err() {
+        let slot = worker_slot;
+        if send(&sender, Event::Prepared(header), &cancelled, &slot.parked).is_err() {
             return;
         }
+        thread::sleep(hold);
         let end_tick = Header {
             duration_us: end,
             ..header
@@ -48,18 +69,30 @@ fn stream_with_tone(header: Header, end: u64, tone_hz: Option<f32>) -> Result<Se
                 pixels: vec![(tick % 255) as u8; header.video_bytes()],
                 samples,
             };
-            if send(&sender, Event::Packet(Packet::Frame(frame)), &cancelled).is_err() {
+            if send(
+                &sender,
+                Event::Packet(Packet::Frame(frame)),
+                &cancelled,
+                &slot.parked,
+            )
+            .is_err()
+            {
                 return;
             }
         }
-        let _sent = send(&sender, Event::Packet(Packet::End(end)), &cancelled);
+        let _sent = send(
+            &sender,
+            Event::Packet(Packet::End(end)),
+            &cancelled,
+            &slot.parked,
+        );
     });
-    Ok(Session {
+    Session {
         cancellation,
         receiver,
         worker,
-        _slot: slot,
-    })
+        slot,
+    }
 }
 
 /// The PCM `count` sample frames of the tone `stream_tone` plays, from timeline sample `first`.
@@ -107,7 +140,7 @@ fn gated_stream_with_tone(
     let cancelled = cancellation.clone();
     let (sender, receiver) = mpsc::sync_channel(QUEUED_PACKETS);
     let worker = thread::spawn(move || {
-        let _slot = worker_slot;
+        let slot = worker_slot;
         loop {
             if cancelled.is_cancelled() {
                 return;
@@ -118,7 +151,7 @@ fn gated_stream_with_tone(
                 Err(mpsc::RecvTimeoutError::Disconnected) => return,
             }
         }
-        if send(&sender, Event::Prepared(header), &cancelled).is_err() {
+        if send(&sender, Event::Prepared(header), &cancelled, &slot.parked).is_err() {
             return;
         }
         let end_tick = header.ticks();
@@ -133,7 +166,14 @@ fn gated_stream_with_tone(
                     None => vec![0; bytes],
                 },
             };
-            if send(&sender, Event::Packet(Packet::Frame(frame)), &cancelled).is_err() {
+            if send(
+                &sender,
+                Event::Packet(Packet::Frame(frame)),
+                &cancelled,
+                &slot.parked,
+            )
+            .is_err()
+            {
                 return;
             }
         }
@@ -141,13 +181,14 @@ fn gated_stream_with_tone(
             &sender,
             Event::Packet(Packet::End(header.duration_us)),
             &cancelled,
+            &slot.parked,
         );
     });
     Ok(Session {
         cancellation,
         receiver,
         worker,
-        _slot: slot,
+        slot,
     })
 }
 
@@ -159,18 +200,19 @@ pub fn failing_stream() -> Result<Session, String> {
     let cancelled = cancellation.clone();
     let (sender, receiver) = mpsc::sync_channel(QUEUED_PACKETS);
     let worker = thread::spawn(move || {
-        let _slot = worker_slot;
+        let slot = worker_slot;
         let _sent = send(
             &sender,
             Event::Failed("failed to fill whole buffer".into()),
             &cancelled,
+            &slot.parked,
         );
     });
     Ok(Session {
         cancellation,
         receiver,
         worker,
-        _slot: slot,
+        slot,
     })
 }
 
@@ -189,8 +231,8 @@ pub fn failing_after(
     let (sender, receiver) = mpsc::sync_channel(QUEUED_PACKETS);
     let error = error.into();
     let worker = thread::spawn(move || {
-        let _slot = worker_slot;
-        if send(&sender, Event::Prepared(header), &cancelled).is_err() {
+        let slot = worker_slot;
+        if send(&sender, Event::Prepared(header), &cancelled, &slot.parked).is_err() {
             return;
         }
         let end_tick = header.start_tick.saturating_add(frames).min(header.ticks());
@@ -200,16 +242,23 @@ pub fn failing_after(
                 pixels: vec![(tick % 255) as u8; header.video_bytes()],
                 samples: vec![0; crate::media::audio_bytes(header, tick)],
             };
-            if send(&sender, Event::Packet(Packet::Frame(frame)), &cancelled).is_err() {
+            if send(
+                &sender,
+                Event::Packet(Packet::Frame(frame)),
+                &cancelled,
+                &slot.parked,
+            )
+            .is_err()
+            {
                 return;
             }
         }
-        let _sent = send(&sender, Event::Failed(error), &cancelled);
+        let _sent = send(&sender, Event::Failed(error), &cancelled, &slot.parked);
     });
     Ok(Session {
         cancellation,
         receiver,
         worker,
-        _slot: slot,
+        slot,
     })
 }
