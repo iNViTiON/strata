@@ -18,7 +18,7 @@ use strata_core::{
 use crate::{App, shell};
 
 use sharpen::Sharpen;
-pub(super) use sharpen::poll;
+pub(super) use sharpen::{follow_presentation, poll};
 
 /// Key of the still-image viewer inside the preview drawer.
 pub(crate) const IMAGE_KEY: &str = "preview-image";
