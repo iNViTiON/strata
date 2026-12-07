@@ -14,6 +14,16 @@ use super::{
 };
 use crate::services::{MediaPreviewSize, ModelRender, ModelRenderPurpose};
 
+/// The size a media decoder is asked for on the helper's command line.
+pub(crate) fn media_size_argument(size: MediaPreviewSize) -> String {
+    let size = size.normalized();
+    if size.expanded {
+        format!("{}x{}:e@{}", size.width, size.height, size.max_fps)
+    } else {
+        format!("{}x{}", size.width, size.height)
+    }
+}
+
 const ARCHITECTURES: [&str; 2] = ["x86_64-linux-gnu", "aarch64-linux-gnu"];
 
 const SYSTEM_BINDS: [&str; 21] = [
@@ -252,9 +262,8 @@ impl SandboxCommand<'_> {
     fn push_destination(&self, command: &mut Command) {
         match &self.operation {
             ParseOperation::PreviewMedia(size) | ParseOperation::PreviewAudio(size) => {
-                let size = MediaPreviewSize::new(size.width, size.height);
                 command.arg("/dev/stdout");
-                command.arg(format!("{}x{}", size.width, size.height));
+                command.arg(media_size_argument(*size));
             }
             ParseOperation::AudioPeaks => {
                 command.arg("/dev/stdout");

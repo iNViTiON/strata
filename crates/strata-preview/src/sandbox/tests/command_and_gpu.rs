@@ -10,6 +10,7 @@ use crate::sandbox::{
     MediaPreviewBackend, ParseOperation, gpu_devices, polaris_gpu_available_at, runtime,
     sandbox_input_path,
 };
+use crate::services::MediaPreviewSize;
 
 const ISO: &str = "--unshare-all --die-with-parent --new-session --clearenv";
 const LIM: &str = "--as=2147483648 --cpu=10";
@@ -94,6 +95,33 @@ fn sandbox_commands_enforce_bwrap_limits_alternatives_and_secret_isolation() {
         ],
     );
     has_none(&pdf, &["--nproc", "--share-net"]);
+
+    let expanded_video = sw(
+        "/a/u.mkv",
+        ParseOperation::PreviewMedia(MediaPreviewSize::expanded(2600, 1600)),
+        0,
+    );
+    has_all(
+        &expanded_video,
+        &["preview-media /input.mkv /dev/stdout 2600x1600:e@60"],
+    );
+    let drawer_video = sw("/a/u.mkv", MEDIA_PREVIEW.clone(), 0);
+    has_all(
+        &drawer_video,
+        &["preview-media /input.mkv /dev/stdout 640x800"],
+    );
+    has_none(&drawer_video, &[":e@"]);
+    let unbounded = sw(
+        "/a/u.mkv",
+        ParseOperation::PreviewMedia(MediaPreviewSize {
+            width: 9000,
+            height: 9000,
+            expanded: false,
+            max_fps: 60,
+        }),
+        0,
+    );
+    has_all(&unbounded, &["/dev/stdout 1280x1280"]);
 
     let zip = ParseOperation::ArchiveList {
         format: crate::model::ArchiveFormat::Zip,

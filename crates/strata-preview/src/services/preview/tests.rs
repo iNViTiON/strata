@@ -51,6 +51,59 @@ fn reconcile(name: &str, bytes: &[u8]) -> (String, &'static str) {
 }
 
 #[test]
+fn expanded_media_sizes_follow_the_display_up_to_a_ceiling_the_drawer_never_reaches() {
+    let shown = MediaPreviewSize::for_expanded_viewport(1300, 800, 2);
+    assert_eq!((shown.width, shown.height), (2600, 1600));
+    assert!(shown.expanded);
+    assert_ne!(shown, MediaPreviewSize::for_viewport(1300, 800, 2));
+
+    let huge = MediaPreviewSize::for_expanded_viewport(i32::MAX, i32::MAX, 2);
+    assert!(huge.width <= MediaPreviewSize::MAX_EXPANDED_EDGE);
+    assert!(huge.height <= MediaPreviewSize::MAX_EXPANDED_EDGE);
+    assert!(i64::from(huge.width) * i64::from(huge.height) <= 3840 * 2400);
+
+    for size in [shown, huge, MediaPreviewSize::new(640, 800)] {
+        assert_eq!(size.normalized(), size, "crossing the wire changes nothing");
+    }
+    let lenient = MediaPreviewSize {
+        width: 9000,
+        height: 9000,
+        expanded: true,
+        max_fps: 144,
+    };
+    let strict = lenient.normalized();
+    assert_eq!(strict.max_fps, 60);
+    assert!(strict.width <= MediaPreviewSize::MAX_EXPANDED_EDGE);
+    let drawer_claiming_more = MediaPreviewSize {
+        width: 9000,
+        height: 9000,
+        expanded: false,
+        max_fps: 60,
+    };
+    assert_eq!(
+        drawer_claiming_more.normalized(),
+        MediaPreviewSize::new(1280, 1280)
+    );
+}
+
+#[test]
+fn the_screen_bounds_the_expanded_size_and_its_frame_rate() {
+    let size = MediaPreviewSize::expanded(3000, 2000);
+    assert_eq!(size.within(1920, 1080).width, 1920);
+    assert_eq!(size.within(1920, 1080).height, 1080);
+    assert_eq!(size.within(1, 1).width, 16);
+    assert_eq!(size.for_refresh_rate(59_940).max_fps, 60);
+    assert_eq!(size.for_refresh_rate(30_000).max_fps, 30);
+    assert_eq!(
+        MediaPreviewSize::new(640, 480)
+            .for_refresh_rate(144_000)
+            .max_fps,
+        30,
+        "the drawer is always 30"
+    );
+}
+
+#[test]
 fn classification_normalization_viewport_and_archive_tree() {
     assert_eq!(normalize_preview_text("a\0b"), "a\u{fffd}b");
     assert_eq!(
