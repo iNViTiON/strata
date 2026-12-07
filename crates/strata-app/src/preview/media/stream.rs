@@ -793,7 +793,7 @@ impl Stream {
             match event {
                 Event::Prepared(header) => self.prepared(header),
                 Event::Packet(Packet::Frame(frame)) => {
-                    if let Some(first) = self.frame(frame) {
+                    if let Some(first) = self.accept_frame(frame) {
                         shown = Some(first);
                     }
                 }
@@ -944,8 +944,10 @@ impl Stream {
         self.drain_pending_audio();
     }
 
-    /// Queues a decoded frame, or returns the first one to show at once.
-    fn frame(&mut self, mut frame: Frame) -> Option<Shown> {
+    /// Takes one decoded frame from the active session: audio goes to the
+    /// output, the picture to the presentation queue. Returns the first
+    /// picture to show at once.
+    fn accept_frame(&mut self, mut frame: Frame) -> Option<Shown> {
         self.decoded_frames = self.decoded_frames.saturating_add(1);
         if let Some(header) = self.header.filter(|header| header.audio) {
             let samples = std::mem::take(&mut frame.samples);
