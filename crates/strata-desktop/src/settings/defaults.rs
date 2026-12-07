@@ -115,8 +115,9 @@ pub fn default_enabled() -> bool {
     true
 }
 
+// The fork publishes only nightly builds.
 pub fn default_release_channel() -> String {
-    "stable".to_owned()
+    "nightly".to_owned()
 }
 
 /// `"auto"`, `"custom"`, or the program name of a chosen terminal emulator.
