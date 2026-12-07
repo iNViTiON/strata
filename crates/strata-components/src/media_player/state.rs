@@ -175,6 +175,7 @@ pub struct MediaState {
     stand_in: StandIn,
     asked_storyboard: bool,
     decode_loaded: Option<[u32; 2]>,
+    expanded: bool,
     last_tick: Option<f64>,
     wheel: f32,
 
@@ -195,19 +196,20 @@ impl Default for MediaState {
     }
 }
 
-fn viewport_mode(kind: MediaKind) -> Mode {
+/// How the picture fits its frame: capped in the drawer, filling it while expanded.
+fn viewport_mode(kind: MediaKind, expanded: bool) -> Mode {
     match kind {
-        MediaKind::Video | MediaKind::Animation | MediaKind::Plain => {
+        MediaKind::Video | MediaKind::Animation | MediaKind::Plain if !expanded => {
             Mode::FitMax(crate::viewers::layout::MAX_UPSCALE)
         }
-        MediaKind::Audio => Mode::Fit,
+        _ => Mode::Fit,
     }
 }
 
 impl MediaState {
     /// A player for `clip`, at its start, paused, at full volume.
     pub fn new(clip: Clip) -> MediaState {
-        let mode = viewport_mode(clip.kind);
+        let mode = viewport_mode(clip.kind, false);
         MediaState {
             clip,
             viewport: ViewportState::new(mode),
@@ -253,6 +255,7 @@ impl MediaState {
             stand_in: StandIn::Shown,
             asked_storyboard: false,
             decode_loaded: None,
+            expanded: false,
             last_tick: None,
             wheel: 0.0,
             outbox: Vec::new(),
@@ -294,7 +297,7 @@ impl MediaState {
             self.disc_offset = DISC_TUCKED;
         }
         self.viewport
-            .set_default_mode(viewport_mode(self.clip.kind));
+            .set_default_mode(viewport_mode(self.clip.kind, self.expanded));
         self.viewport.set_content(None);
         self.tags = AudioTags::default();
         self.hover = None;
@@ -338,7 +341,7 @@ impl MediaState {
         self.asked_storyboard = false;
         self.decode_loaded = None;
         self.viewport
-            .set_default_mode(viewport_mode(MediaKind::Video));
+            .set_default_mode(viewport_mode(MediaKind::Video, self.expanded));
         self.place();
     }
 
@@ -592,9 +595,41 @@ impl MediaState {
 
     pub fn decode_size(&mut self) -> Option<[u32; 2]> {
         let (frame, scale) = self.decode_frame()?;
-        let wanted = time::decode_request(frame, scale);
+        let wanted = time::decode_request(frame, scale, self.expanded);
         self.decode_loaded = Some(wanted);
         Some(wanted)
+    }
+
+    pub fn expanded(&self) -> bool {
+        self.expanded
+    }
+
+    /// Lets the picture fill the frame and the decode follow it up to the expanded limit, or
+    /// brings both back to the drawer's. Returning asks for the smaller size at once.
+    pub fn set_expanded(&mut self, expanded: bool) {
+        if self.expanded == expanded {
+            return;
+        }
+        self.expanded = expanded;
+        self.viewport
+            .set_default_mode(viewport_mode(self.clip.kind, expanded));
+        if expanded || self.clip.kind == MediaKind::Audio {
+            return;
+        }
+        if let Some(loaded) = self.decode_loaded {
+            let size = time::standard_decode(loaded);
+            self.decode_loaded = Some(size);
+            self.outbox.push(MediaIntent::DecodeSize(size));
+        }
+    }
+
+    /// The widest the picture draws, in points: the expanded preview lifts the drawer's limit.
+    pub(crate) fn widest_picture(&self) -> f32 {
+        if self.expanded {
+            f32::INFINITY
+        } else {
+            layout::MAX_CONTENT_WIDTH
+        }
     }
 
     fn decode_frame(&self) -> Option<([f32; 2], f32)> {
@@ -610,6 +645,7 @@ impl MediaState {
                     aspect,
                     self.slot_pad.get(),
                     self.slot_gap.get(),
+                    self.widest_picture(),
                 )
                 .map(|slot| (slot, self.decode_scale))
             });
@@ -828,11 +864,15 @@ impl MediaState {
         let (Some(decoded), Some((frame, scale))) = (self.frame, self.decode_frame()) else {
             return;
         };
-        let wanted = time::decode_request(frame, scale);
+        let wanted = time::decode_request(frame, scale, self.expanded);
         let loaded = *self.decode_loaded.get_or_insert(decoded);
         if time::needs_restart(decoded, loaded, wanted) {
             self.decode_loaded = Some(wanted);
-            self.outbox.push(MediaIntent::DecodeSize(wanted));
+            self.outbox.push(if self.expanded {
+                MediaIntent::DecodeExpandedSize(wanted)
+            } else {
+                MediaIntent::DecodeSize(wanted)
+            });
         }
     }
 
