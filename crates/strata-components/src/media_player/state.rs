@@ -599,6 +599,11 @@ impl MediaState {
         Some(wanted)
     }
 
+    #[cfg(test)]
+    pub(crate) fn set_decode_loaded(&mut self, size: [u32; 2]) {
+        self.decode_loaded = Some(size);
+    }
+
     pub fn expanded(&self) -> bool {
         self.expanded
     }
