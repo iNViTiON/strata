@@ -6,8 +6,8 @@
   # Offered to someone who runs a command on this flake. A configuration that takes the flake
   # as an input names the cache in its own `nix.settings`.
   nixConfig = {
-    extra-substituters = [ "https://strata.cachix.org" ];
-    extra-trusted-public-keys = [ "strata.cachix.org-1:XQpDy5O4pFmh+obrlLbSOyYdUetActO5nHEb6RjitJk=" ];
+    extra-substituters = [ "https://invition.cachix.org" ];
+    extra-trusted-public-keys = [ "invition.cachix.org-1:UBnayz18duoQrchGIMu740K49/WVsaa8dThirDR/Hd4=" ];
   };
 
   outputs =
@@ -18,15 +18,26 @@
         "aarch64-linux"
       ];
       forAllSystems = nixpkgs.lib.genAttrs systems;
-      buildCommit = self.shortRev or self.dirtyShortRev or null;
       homeModule = import ./nix/home-module.nix self;
+      # The package links UnRAR (unfree); nothing else here is allowed to be.
+      pkgsFor =
+        system:
+        import nixpkgs {
+          inherit system;
+          config.allowUnfreePredicate = pkg: nixpkgs.lib.getName pkg == "strata";
+        };
+      strataFor =
+        pkgs:
+        pkgs.callPackage ./nix/strata.nix {
+          revision = self.rev or self.dirtyRev or null;
+          shortRevision = self.shortRev or self.dirtyShortRev or "unknown";
+        };
     in
     {
       packages = forAllSystems (
         system:
         let
-          pkgs = nixpkgs.legacyPackages.${system};
-          strata = pkgs.callPackage ./package.nix { inherit buildCommit; };
+          strata = strataFor (pkgsFor system);
         in
         {
           inherit strata;
@@ -37,7 +48,7 @@
       # Builds Strata against the nixpkgs the overlay is applied to, so that build is not the
       # one the binary cache serves.
       overlays.default = final: _prev: {
-        strata = final.callPackage ./package.nix { inherit buildCommit; };
+        strata = strataFor final;
       };
 
       nixosModules.default = import ./nix/nixos-module.nix self;
