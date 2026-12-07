@@ -2,9 +2,18 @@
   description = "Strata, a keyboard-first file manager for Linux";
 
   inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
+  # Only the dev shell uses it, to pin the Rust toolchain from mise.toml.
+  inputs.rust-overlay = {
+    url = "github:oxalica/rust-overlay";
+    inputs.nixpkgs.follows = "nixpkgs";
+  };
 
   outputs =
-    { self, nixpkgs }:
+    {
+      self,
+      nixpkgs,
+      rust-overlay,
+    }:
     let
       systems = [
         "x86_64-linux"
@@ -44,5 +53,12 @@
           inherit (strata) fileChooserPortal fileManagerService;
         }
       );
+
+      devShells = forAllSystems (system: {
+        default = (pkgsFor system).callPackage ./nix/dev-shell.nix {
+          inherit rust-overlay;
+          strata = self.packages.${system}.strata;
+        };
+      });
     };
 }
