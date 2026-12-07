@@ -70,6 +70,8 @@ fn gated(w: u32, h: u32, audio: bool, t: u32) -> Result<Session, String> {
             audio,
             duration_us: 10_000_000,
             start_tick: t,
+            fps: 30,
+            native_fps: 30,
             raw_video: false,
         },
         FRAME_GATE.with_borrow_mut(Option::take).unwrap(),

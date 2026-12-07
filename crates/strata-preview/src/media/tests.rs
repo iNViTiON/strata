@@ -3,12 +3,16 @@
 use super::*;
 use std::{io::Cursor, os::unix::net::UnixStream, thread};
 
+mod rates;
+
 const HDR: Header = Header {
     width: 16,
     height: 16,
     audio: true,
     duration_us: 30_000_000,
     start_tick: 0,
+    fps: 30,
+    native_fps: 30,
     raw_video: false,
 };
 
@@ -27,7 +31,7 @@ fn frame_bytes(tick: u32, v: usize, a: usize) -> Vec<u8> {
         pixels: vec![1; v],
         samples: vec![2; a],
     }
-    .write(&mut b)
+    .write(&mut b, 30)
     .expect("f");
     b
 }
@@ -66,7 +70,11 @@ fn headers_frames_long_seeks_and_timed_reader_enforce_protocol_bounds() {
         (20, 2),
         (32, 1),
         (36, 2),
+        (36, 60),
         (36, u32::MAX),
+        (40, 25),
+        (44, 2),
+        (44, u32::MAX),
     ] {
         let mut b = base.clone();
         b[off..off + 4].copy_from_slice(&val.to_le_bytes());
@@ -130,7 +138,7 @@ fn headers_frames_long_seeks_and_timed_reader_enforce_protocol_bounds() {
         d.read(&mut Cursor::new(last_f)),
         Ok(Packet::Frame(_))
     ));
-    let over_f = frame_bytes(ticks, h.video_bytes(), AUDIO_BYTES);
+    let over_f = frame_bytes(ticks, h.video_bytes(), h.audio_bytes());
     assert!(d.read(&mut Cursor::new(over_f)).is_err());
     assert!(
         d.read(&mut Cursor::new(end_bytes(ticks, MAX_DURATION_US + 1)))
