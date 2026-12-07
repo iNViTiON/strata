@@ -30,6 +30,8 @@ use crate::{
     test_support::PATIENCE,
 };
 
+mod handover;
+
 const MODULE: &str = "preview::media::stream::tests";
 
 #[derive(Clone, Copy)]
@@ -100,6 +102,8 @@ fn spawn(w: u32, h: u32, audio: bool, dur: u64, tick: u32, raw: bool) -> Result<
         audio,
         duration_us: dur,
         start_tick: tick,
+        fps: 30,
+        native_fps: 30,
         raw_video: raw,
     })
 }
@@ -115,6 +119,8 @@ fn scripted_video(_: SandboxedMedia, start_tick: u32) -> Result<Session, String>
         audio: false,
         duration_us: 10_000_000,
         start_tick,
+        fps: 30,
+        native_fps: 30,
         raw_video: false,
     };
     match SCRIPT
@@ -137,6 +143,23 @@ fn brief(_: SandboxedMedia, t: u32) -> Result<Session, String> {
 }
 fn av15(_: SandboxedMedia, t: u32) -> Result<Session, String> {
     spawn(16, 16, true, 15_000_000, t, false)
+}
+fn av60(_: SandboxedMedia, grid_tick: u32) -> Result<Session, String> {
+    SPAWNS.set(SPAWNS.get() + 1);
+    TICKS.with_borrow_mut(|t| t.push(grid_tick));
+    fixtures::stream_tone(
+        Header {
+            width: 16,
+            height: 16,
+            audio: true,
+            duration_us: 15_000_000,
+            start_tick: grid_tick * 2,
+            fps: 60,
+            native_fps: 60,
+            raw_video: false,
+        },
+        440.0,
+    )
 }
 fn open_at(h: &mut Offscreen, path: PathBuf, mime: &str, autoplay: bool) {
     let entry = crate::preview::tests::file_entry(path.clone());
@@ -376,6 +399,59 @@ fn run_paused_and_stall(mut h: Offscreen) {
             ls(&h).audio_stuck_since
         ),
         (0, 500_000, None)
+    );
+}
+
+#[test]
+fn a_60_fps_decoder_feeds_audio_in_blocks_of_its_own_ticks() {
+    crate::test_support::hosted(
+        MODULE,
+        "a_60_fps_decoder_feeds_audio_in_blocks_of_its_own_ticks",
+        |mut h| {
+            let _d = DecGuard::set(av60);
+            let _clock = ClockGuard::set(0);
+            let _dir = open(&mut h, "fast.mp4", "video/mp4", true);
+            wait_playing(&mut h);
+            let s = ls(&h);
+            let header = s.header.unwrap();
+            assert_eq!(
+                (header.fps, header.audio_bytes(), header.audio_lead_ticks()),
+                (60, 3_200, 120)
+            );
+            assert_eq!(
+                s.audio_queued_samples,
+                u64::from(s.decoded_frames + header.audio_lead_ticks()) * 800,
+                "the lead and one block per frame, at 800 samples a tick"
+            );
+            assert!(s.audio_origin_samples == 0 && s.audio_base_us == 0);
+            assert_eq!(ticks(), [0]);
+        },
+    );
+}
+
+#[test]
+fn a_seek_to_a_tick_of_a_60_fps_decoder_keeps_the_timeline_in_samples() {
+    crate::test_support::hosted(
+        MODULE,
+        "a_seek_to_a_tick_of_a_60_fps_decoder_keeps_the_timeline_in_samples",
+        |mut h| {
+            let _d = DecGuard::set(av60);
+            let _clock = ClockGuard::set(0);
+            let _dir = open(&mut h, "fast.mp4", "video/mp4", true);
+            wait_playing(&mut h);
+            cmd(
+                &mut h,
+                MediaCommand::Seek(Seek::Forward(Duration::from_secs(3))),
+            );
+            wait(&mut h, |m| {
+                m.s.first_frame && m.s.decoded_frames > 1 && SPAWNS.get() == 2
+            });
+            let s = ls(&h);
+            assert_eq!(ticks()[1], 90, "a seek lands on the 30 fps seek grid");
+            assert_eq!(s.header.map(|header| header.start_tick), Some(180));
+            assert_eq!(s.audio_origin_samples, 3 * 48_000);
+            assert_eq!(s.audio_base_us, 3_000_000);
+        },
     );
 }
 

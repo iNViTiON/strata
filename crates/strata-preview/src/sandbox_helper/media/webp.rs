@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-//! Sandboxed animated WebP decoder that emits `STRRAW01` frame streams matching GIF playback.
+//! Sandboxed animated WebP decoder that emits `STRRAW02` frame streams matching GIF playback.
 
 use std::{
     fs::File,
@@ -66,7 +66,7 @@ fn write_frame(writer: &mut impl Write, tick: u32, pixels: Vec<u8>) -> io::Resul
         pixels,
         samples: Vec::new(),
     }
-    .write(writer)
+    .write(writer, media::FPS)
 }
 
 fn phase_us(tick: u32, period_us: Option<u64>) -> u64 {
@@ -102,6 +102,8 @@ fn probe(path: &Path, size: MediaPreviewSize, start_tick: u32) -> io::Result<Pro
         audio: false,
         duration_us,
         start_tick,
+        fps: media::FPS,
+        native_fps: media::FPS,
         raw_video: false,
     }
     .validate(size, start_tick)?;

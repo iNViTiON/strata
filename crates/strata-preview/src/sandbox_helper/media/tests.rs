@@ -5,6 +5,7 @@ use crate::media::{Decoder, Packet};
 use std::{io::Cursor, os::unix::net::UnixStream, thread};
 
 mod audio;
+mod expanded;
 mod playback;
 mod runtime;
 mod webp;
@@ -142,6 +143,8 @@ fn backends_decoder_bounds_seek_placement_and_metadata_validation() {
             audio: true,
             duration_us: 3_600_000_000,
             start_tick,
+            fps: 30,
+            native_fps: 30,
             raw_video,
         },
         video: Some(0),
@@ -149,6 +152,7 @@ fn backends_decoder_bounds_seek_placement_and_metadata_validation() {
         cover: false,
         gif_period_us: None,
         raw_video,
+        expanded: false,
     };
     let ord = mk(107850, false);
     for b in auto {

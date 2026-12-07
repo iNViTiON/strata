@@ -5,6 +5,7 @@ use std::{fs, time::Duration};
 mod archive;
 mod cache;
 mod cancellation;
+mod expanded;
 mod remote_preview;
 mod resolution;
 mod specialized;

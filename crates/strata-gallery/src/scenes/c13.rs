@@ -411,7 +411,7 @@ impl Demo {
                     }
                 }
             }
-            MediaIntent::DecodeSize([w, h]) => {
+            MediaIntent::DecodeSize([w, h]) | MediaIntent::DecodeExpandedSize([w, h]) => {
                 self.status = format!("Decoding at {w} × {h}");
                 if self.frame_px != PERF_FRAME {
                     let s = (w as f32 / 16.0).min(h as f32 / 9.0).min(120.0);

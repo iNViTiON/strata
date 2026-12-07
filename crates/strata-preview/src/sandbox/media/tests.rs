@@ -39,6 +39,8 @@ fn slots_backpressure_streams_and_fencing_are_bounded() {
         audio: true,
         duration_us: 60_000_000,
         start_tick: 0,
+        fps: 30,
+        native_fps: 30,
         raw_video: false,
     };
     let ws: Vec<_> = (0..MAX_WORKERS).map(|_| stream(h).expect("w")).collect();
@@ -75,6 +77,8 @@ fn slots_backpressure_streams_and_fencing_are_bounded() {
         audio: false,
         duration_us: 33_333,
         start_tick: 0,
+        fps: 30,
+        native_fps: 30,
         raw_video: false,
     };
     h1.write(&mut raw).expect("h");
@@ -83,7 +87,7 @@ fn slots_backpressure_streams_and_fencing_are_bounded() {
         pixels: vec![0; 4],
         samples: vec![],
     }
-    .write(&mut raw)
+    .write(&mut raw, 30)
     .expect("f");
     crate::media::write_end(&mut raw, 1, h1.duration_us).expect("e");
     let rf = tempfile::NamedTempFile::new().expect("f");

@@ -11,8 +11,9 @@ use strata_core::{i18n::tr, model::FileEntry};
 use strata_desktop::keys::{Modifiers, bindings::PDF_ZOOM_RESET};
 use strata_fs::services::{
     LoadHandle, MediaPreviewSize, PdfTextIndex, PdfTextLayer, Preview, PreviewContent,
-    PreviewEvent, PreviewRequest, PreviewRequestId,
+    PreviewDetail, PreviewEvent, PreviewRequest, PreviewRequestId,
 };
+use strata_preview::sandbox::PdfRenderSize;
 
 use super::{
     load::TEXT_BYTE_LIMIT,
@@ -32,14 +33,29 @@ const CAPS: RenderCaps = RenderCaps {
     max_pixels: 2_500_000,
 };
 
+const EXPANDED_CAPS: RenderCaps = RenderCaps {
+    max_width: PdfRenderSize::EXPANDED_MAX_WIDTH as u32,
+    max_height: PdfRenderSize::EXPANDED_MAX_HEIGHT as u32,
+    max_pixels: PdfRenderSize::EXPANDED_MAX_PIXELS,
+};
+
+/// The renderer limits a viewer asks within.
+pub(super) fn caps_for(expanded: bool) -> RenderCaps {
+    if expanded { EXPANDED_CAPS } else { CAPS }
+}
+
 const TEXT_ONLY_SIZE: MediaPreviewSize = MediaPreviewSize {
     width: 16,
     height: 16,
+    expanded: false,
+    max_fps: 30,
 };
 
 const TEXT_ONLY_FIRST_PAGE_SIZE: MediaPreviewSize = MediaPreviewSize {
     width: 256,
     height: 256,
+    expanded: false,
+    max_fps: 30,
 };
 
 thread_local! {
@@ -68,6 +84,7 @@ pub(super) struct PdfViewer {
     busy: Option<Busy>,
     text_index: TextIndexState,
     next_request: u64,
+    expanded: bool,
 }
 
 impl PdfViewer {
@@ -95,7 +112,20 @@ impl PdfViewer {
             busy: None,
             text_index: TextIndexState::Idle,
             next_request: 1,
+            expanded: false,
         })
+    }
+
+    /// Renders later pages within the renderer's larger limits, at a width in
+    /// device pixels. Pages already held keep their pixels.
+    pub(super) fn render_expanded(&mut self, expanded: bool) {
+        self.expanded = expanded;
+        self.state.set_caps(caps_for(expanded));
+    }
+
+    #[cfg(test)]
+    pub(super) fn renders_expanded(&self) -> bool {
+        self.expanded
     }
 
     pub(super) fn id(&self) -> u64 {
@@ -150,6 +180,16 @@ fn decode(png: &[u8], text: Option<&PdfTextLayer>) -> Result<PageReply, String> 
         rgba: rgba.into_raw(),
         text: text_layer(text),
     })
+}
+
+/// Renders pages within the limits of how the preview is presented.
+pub(super) fn follow_presentation(app: &mut App) {
+    let expanded = app.preview.presentation.detail().is_expanded();
+    if let Viewer::Pdf(pdf) = &mut app.preview.viewer
+        && pdf.expanded != expanded
+    {
+        pdf.render_expanded(expanded);
+    }
 }
 
 pub(super) fn labels() -> PdfLabels {
@@ -372,6 +412,7 @@ fn pump(app: &mut App) -> bool {
 fn page_request(pdf: &mut PdfViewer, asked: &RenderRequest) -> PreviewRequest {
     let serial = pdf.next_request;
     pdf.next_request = serial.wrapping_add(1);
+    let mut detail = PreviewDetail::Standard;
     let media_size = match asked.kind {
         RenderKind::TextOnly if asked.page == 0 => TEXT_ONLY_FIRST_PAGE_SIZE,
         RenderKind::TextOnly => TEXT_ONLY_SIZE,
@@ -379,6 +420,9 @@ fn page_request(pdf: &mut PdfViewer, asked: &RenderRequest) -> PreviewRequest {
             let [width, height] = asked
                 .box_px
                 .map(|edge| i32::try_from(edge).unwrap_or(i32::MAX));
+            if pdf.expanded {
+                detail = PreviewDetail::Expanded { width };
+            }
             MediaPreviewSize::new(width, height)
         }
     };
@@ -390,7 +434,7 @@ fn page_request(pdf: &mut PdfViewer, asked: &RenderRequest) -> PreviewRequest {
         render_document: false,
         pdf_page: i32::try_from(asked.page).unwrap_or(i32::MAX),
         media_size,
-        detail: Default::default(),
+        detail,
         model_palette: Default::default(),
         model_view: Default::default(),
         archive_password: None,

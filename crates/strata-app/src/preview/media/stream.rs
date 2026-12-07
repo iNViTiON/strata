@@ -18,6 +18,8 @@ use strata_preview::{
     sandbox::media::{Event, Session, is_busy_error},
 };
 
+mod handover;
+
 use super::{
     ease_in::{self, EaseIn},
     history::PcmHistory,
@@ -102,6 +104,8 @@ thread_local! {
     pub(in crate::preview) static START: Cell<Option<Start>> = const { Cell::new(None) };
     /// Optional fixed `heard_duration` (microseconds) for deterministic audio-clock tests.
     pub(super) static AUDIO_HEARD_US: Cell<Option<u64>> = const { Cell::new(None) };
+    /// Collects the PCM handed to the audio sink, for tests of what a handover delivers.
+    pub(super) static AUDIO_TAP: RefCell<Option<Vec<u8>>> = const { RefCell::new(None) };
 }
 
 fn start_session(source: SandboxedMedia, tick: u32) -> Result<Session, String> {
@@ -119,15 +123,21 @@ impl Pump {
         session: u64,
         inlet: Inlet,
     ) -> Result<Rc<Self>, String> {
+        Ok(Self::adopt(start_session(source, tick)?, session, inlet))
+    }
+
+    /// Delivers the events of an already running `session` as those of generation `generation`.
+    fn adopt(session: Session, generation: u64, inlet: Inlet) -> Rc<Self> {
         let pump = Rc::new(Self {
-            session: start_session(source, tick)?,
+            session,
             room: Cell::new(PRESENTATION_QUEUE),
             timer: RefCell::new(None),
         });
+        let session = generation;
         let weak = Rc::downgrade(&pump);
         let timer = glib::timeout_add_local(PUMP_INTERVAL, move || drain(&weak, session, &inlet));
         pump.timer.replace(Some(timer));
-        Ok(pump)
+        pump
     }
 }
 
@@ -160,6 +170,14 @@ fn drain(pump: &Weak<Pump>, session: u64, inlet: &Inlet) -> glib::ControlFlow {
     } else {
         glib::ControlFlow::Continue
     }
+}
+
+/// A decoded picture waiting for its time. It remembers the size and the moment it
+/// was decoded for, since a handover changes both while older frames are still queued.
+struct Queued {
+    frame: Frame,
+    due_us: u64,
+    size: [u32; 2],
 }
 
 /// What a frame shown now is: its pixels, in the header's size.
@@ -206,11 +224,22 @@ pub(super) struct Stream {
     /// When a seek last spawned a decoder, to debounce slower repeated seeks.
     last_seek_start: Option<f64>,
     header: Option<Header>,
-    frames: VecDeque<Frame>,
+    /// The size the decoder feeding the stream was started at.
+    decoding_size: MediaPreviewSize,
+    /// The tick, in the current decoder's rate, of the last frame taken from it.
+    last_tick: Option<u32>,
+    /// How long the current decoder took from its start to its first frame, in seconds.
+    start_latency: Option<f64>,
+    /// A second decoder taking over in the background (`handover`).
+    handover: Option<handover::Handover>,
+    frames: VecDeque<Queued>,
     audio: Option<AudioOutput>,
     history: Option<PcmHistory>,
     pending_audio: VecDeque<Vec<u8>>,
-    audio_chunks: u32,
+    /// The sample, at 48 kHz, of the media timeline the current audio started at.
+    audio_origin_samples: u64,
+    /// Samples handed to the audio path since that origin, kept across a change of decoder.
+    audio_queued_samples: u64,
     audio_base_us: u64,
     /// Highest `heard_duration` (microseconds) observed in the current audio generation.
     audio_heard_us: u64,
@@ -256,6 +285,7 @@ pub(super) struct Stream {
 
 impl Stream {
     pub(super) fn new(source: SandboxedMedia, inlet: Inlet, start_percent: u32, now: f64) -> Self {
+        let size = source.size;
         let previewed = positions::recall(&source.path).is_some();
         let restore = positions::resume(&source.path);
         Self {
@@ -268,11 +298,16 @@ impl Stream {
             starting: None,
             last_seek_start: None,
             header: None,
+            decoding_size: size,
+            last_tick: None,
+            start_latency: None,
+            handover: None,
             frames: VecDeque::new(),
             audio: None,
             history: None,
             pending_audio: VecDeque::new(),
-            audio_chunks: 0,
+            audio_origin_samples: 0,
+            audio_queued_samples: 0,
             audio_base_us: 0,
             audio_heard_us: 0,
             audio_anchored: false,
@@ -563,8 +598,13 @@ impl Stream {
     }
 
     pub(super) fn resize(&mut self, [width, height]: [u32; 2], now: f64) {
+        self.set_size(MediaPreviewSize::new(width as i32, height as i32), now);
+    }
+
+    /// Decodes at `size` from the next restart, which follows once the size settles.
+    /// A playing stream can change size without one through `hand_over`.
+    pub(super) fn set_size(&mut self, size: MediaPreviewSize, now: f64) {
         self.now = now;
-        let size = MediaPreviewSize::new(width as i32, height as i32);
         if self.source.size != size {
             self.source.size = size;
             self.resized_at = Some(self.now);
@@ -587,10 +627,13 @@ impl Stream {
             }
         }
         self.session += 1;
+        self.handover = None;
+        self.last_tick = None;
         self.frames.clear();
         self.pending_audio.clear();
         self.clear_history();
-        self.audio_chunks = 0;
+        self.audio_origin_samples = media::samples_at(tick, media::FPS);
+        self.audio_queued_samples = 0;
         self.audio_eos_pending = false;
         self.held_room = 0;
         self.first_frame = false;
@@ -621,6 +664,7 @@ impl Stream {
             return None;
         }
         self.settle_resize(tx);
+        self.poll_handover(tx);
         self.release_idle(tx);
         self.start_waiting(tx);
         self.poll_audio_events();
@@ -705,6 +749,7 @@ impl Stream {
         }
         self.idle_wake_at = None;
         self.pump = None;
+        self.handover = None;
         self.stopping = None;
         self.audio = None;
         self.audio_heard_us = 0;
@@ -757,6 +802,7 @@ impl Stream {
 
     fn on_pump_started(&mut self, pump: Rc<Pump>) {
         self.pump = Some(pump);
+        self.decoding_size = self.source.size;
         self.restart = None;
         self.error = None;
         if self.seeking {
@@ -875,8 +921,9 @@ impl Stream {
     }
 
     fn ensure_audio(&mut self, header: Header) {
-        self.audio_base_us = media::timestamp(header.start_tick);
-        self.audio_chunks = 0;
+        self.audio_origin_samples = media::samples_at(header.start_tick, header.fps);
+        self.audio_base_us = media::samples_to_us(self.audio_origin_samples);
+        self.audio_queued_samples = 0;
         self.audio_heard_us = 0;
         self.audio_anchored = false;
         self.audio_stuck_since = None;
@@ -939,6 +986,7 @@ impl Stream {
     }
 
     fn on_end(&mut self, duration: u64) {
+        self.handover = None;
         self.end = Some(duration);
         self.audio_eos_pending = self.audio.is_some();
         self.drain_pending_audio();
@@ -948,6 +996,10 @@ impl Stream {
     /// output, the picture to the presentation queue. Returns the first
     /// picture to show at once.
     fn accept_frame(&mut self, mut frame: Frame) -> Option<Shown> {
+        if let Some(seam) = self.switch_at(&frame) {
+            frame = seam;
+        }
+        self.last_tick = Some(frame.tick);
         self.decoded_frames = self.decoded_frames.saturating_add(1);
         if let Some(header) = self.header.filter(|header| header.audio) {
             let samples = std::mem::take(&mut frame.samples);
@@ -955,8 +1007,12 @@ impl Stream {
             self.drain_pending_audio();
         }
         if self.first_frame {
-            if self.has_video() {
-                self.frames.push_back(frame);
+            if let Some(header) = self.header.filter(|header| header.width > 0) {
+                self.frames.push_back(Queued {
+                    due_us: media::timestamp_at(frame.tick, header.fps),
+                    size: [header.width, header.height],
+                    frame,
+                });
             } else {
                 self.held_room += 1;
                 self.flush_room();
@@ -965,7 +1021,7 @@ impl Stream {
         }
         self.first_frame = true;
         self.seeking = false;
-        self.starting = None;
+        self.start_latency = self.starting.take().map(|at| (self.now - at).max(0.0));
         self.last_progress = Some(self.now);
         self.held_room += 1;
         self.flush_room();
@@ -984,12 +1040,10 @@ impl Stream {
         if self.audio.is_none() || samples.is_empty() {
             return;
         }
-        for block in samples.chunks(media::AUDIO_BYTES) {
-            let chunk = self.audio_chunks;
-            let tick = header.start_tick.saturating_add(chunk);
-            let samples_left = header.duration_us.saturating_sub(media::timestamp(tick))
-                * media::SAMPLE_RATE
-                / 1_000_000;
+        let duration_samples = header.duration_us * media::SAMPLE_RATE / 1_000_000;
+        for block in samples.chunks(header.audio_bytes()) {
+            let position = self.audio_origin_samples + self.audio_queued_samples;
+            let samples_left = duration_samples.saturating_sub(position);
             let max_frames = samples_left.min(block.len() as u64 / 4) as usize;
             let trimmed = &block[..max_frames * 4];
             if !trimmed.is_empty() {
@@ -998,11 +1052,17 @@ impl Stream {
                 }
                 self.push_or_pend_audio(trimmed);
             }
-            self.audio_chunks = chunk + 1;
+            self.audio_queued_samples += block.len() as u64 / 4;
         }
     }
 
     fn push_or_pend_audio(&mut self, block: &[u8]) {
+        #[cfg(test)]
+        AUDIO_TAP.with_borrow_mut(|tap| {
+            if let Some(tap) = tap {
+                tap.extend_from_slice(block);
+            }
+        });
         if self.pending_audio.is_empty()
             && let Some(audio) = &self.audio
         {
@@ -1072,7 +1132,7 @@ impl Stream {
             !matches!(
                 audio.state(),
                 AudioOutputState::Draining | AudioOutputState::Ended
-            ) && audio.free_bytes() >= media::AUDIO_BYTES
+            ) && audio.free_bytes() >= self.header.map_or(0, Header::audio_bytes)
         })
     }
 
@@ -1088,12 +1148,17 @@ impl Stream {
         while self
             .frames
             .front()
-            .is_some_and(|frame| media::timestamp(frame.tick) <= self.position_us)
+            .is_some_and(|queued| queued.due_us <= self.position_us)
         {
             due = self.frames.pop_front();
             self.held_room += 1;
         }
-        due.and_then(|frame| self.show(frame))
+        due.and_then(|Queued { frame, size, .. }| {
+            (frame.pixels.len() == size[0] as usize * size[1] as usize * 4).then_some(Shown {
+                size,
+                pixels: frame.pixels,
+            })
+        })
     }
 
     fn give_room(&self) {
@@ -1193,6 +1258,7 @@ impl Stream {
         }
         self.ease_in.cancel();
         self.pump = None;
+        self.handover = None;
         self.stopping = None;
         self.audio = None;
         self.audio_heard_us = 0;
@@ -1215,6 +1281,7 @@ impl Stream {
         tracing::debug!(error, "sandboxed media preview failed");
         self.ease_in.cancel();
         self.pump = None;
+        self.handover = None;
         self.stopping = None;
         self.audio = None;
         self.audio_heard_us = 0;
@@ -1237,6 +1304,7 @@ impl Stream {
     pub(super) fn close(&mut self) {
         self.capture_progress(false);
         self.pump = None;
+        self.handover = None;
         self.stopping = None;
         self.audio = None;
         self.pending_audio.clear();
