@@ -13,7 +13,7 @@ use strata_components::{
 use strata_core::i18n::{count, file_size, integer, tr};
 use strata_desktop::keys::{
     Keys,
-    bindings::{FIND_IN_PREVIEW, PREVIEW},
+    bindings::{EXPAND_PREVIEW, FIND_IN_PREVIEW, PREVIEW},
     label,
 };
 
@@ -28,6 +28,11 @@ pub(super) fn drawer() -> DrawerLabels {
         Keys::One(PREVIEW.shown()),
     );
     labels.open = tr("Open in default application");
+    labels.expand = with_keys(
+        "Expand preview (%{keys})",
+        Some("Expand preview"),
+        Keys::One(EXPAND_PREVIEW.shown()),
+    );
     labels.wrap = tr("Toggle word wrap");
     labels.view_source = tr("View source");
     labels.view_rendered = tr("View rendered");

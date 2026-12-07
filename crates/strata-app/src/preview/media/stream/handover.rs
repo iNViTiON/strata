@@ -99,25 +99,11 @@ fn moment(a: u32, a_fps: u32, b: u32, b_fps: u32) -> std::cmp::Ordering {
 
 impl Stream {
     /// The size a handover is waiting for a worker or decoding for.
-    #[cfg_attr(
-        not(test),
-        expect(
-            dead_code,
-            reason = "called by features that decode larger than the drawer"
-        )
-    )]
     pub(in crate::preview::media) fn handing_over(&self) -> Option<MediaPreviewSize> {
         self.handover.as_ref().map(|handover| handover.size)
     }
 
     /// The size the decoder now feeding the stream was started at.
-    #[cfg_attr(
-        not(test),
-        expect(
-            dead_code,
-            reason = "called by features that decode larger than the drawer"
-        )
-    )]
     pub(in crate::preview::media) fn decoding_size(&self) -> MediaPreviewSize {
         self.decoding_size
     }
@@ -128,13 +114,6 @@ impl Stream {
     /// seeking), and the caller should `resize` the plain way. Repeating a request for
     /// a size already on its way is free, and a request for the size the decoder
     /// already has cancels one for another size.
-    #[cfg_attr(
-        not(test),
-        expect(
-            dead_code,
-            reason = "called by features that decode larger than the drawer"
-        )
-    )]
     pub(in crate::preview::media) fn hand_over(
         &mut self,
         size: MediaPreviewSize,
