@@ -47,11 +47,15 @@ pub(super) fn caps_for(expanded: bool) -> RenderCaps {
 const TEXT_ONLY_SIZE: MediaPreviewSize = MediaPreviewSize {
     width: 16,
     height: 16,
+    expanded: false,
+    max_fps: 30,
 };
 
 const TEXT_ONLY_FIRST_PAGE_SIZE: MediaPreviewSize = MediaPreviewSize {
     width: 256,
     height: 256,
+    expanded: false,
+    max_fps: 30,
 };
 
 thread_local! {
