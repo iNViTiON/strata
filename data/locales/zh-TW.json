@@ -1955,5 +1955,11 @@
   "pt": "pt",
   "Disconnected": "已中斷連線",
   "%{location} — Disconnected": "%{location}（已中斷連線）",
-  "Disconnected. This location is no longer mounted.": "已中斷連線。此位置已不再掛載。"
+  "Disconnected. This location is no longer mounted.": "已中斷連線。此位置已不再掛載。",
+  "Default typing mode": "預設輸入模式",
+  "Vim keys": "Vim 鍵",
+  "Jump to name": "依名稱跳轉",
+  "What letters do while Type to search is off. Vim keys keep h, j, k and l as arrows and start jumping with /; Jump to name jumps to the file whose name starts with what you type.": "關閉“輸入以搜尋”時字母鍵的作用。“Vim 鍵”會讓 h、j、k、l 維持為方向鍵，並以 / 開始跳轉；“依名稱跳轉”會跳到名稱以所輸入內容開頭的檔案。",
+  "Type a name": "輸入名稱",
+  "settings_keywords.typing-mode": "跳轉 名稱 前綴 輸入 vim 鍵 hjkl 字母"
 }

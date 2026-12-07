@@ -1,9 +1,12 @@
 // SPDX-License-Identifier: MIT
 
+use std::time::Duration;
+
 use rune::{Key, KeyEvent};
 
 use super::command::{Command, RangeKind, Target, Vertical};
-use super::settings::{KeyHandle, KeySettings, Letters};
+use super::jump::{self, Keyed, Session};
+use super::settings::{Jump, KeyHandle, KeySettings, Letters};
 use super::type_ahead::TypeAhead;
 use crate::collection::element::KeyInput;
 use crate::collection::selection::{AnchorRule, Changed, Extend, Selection};
@@ -28,6 +31,10 @@ pub enum Outcome {
     NothingToSelect,
     /// A Select key ran and the cursor is where it was.
     Rested,
+    /// The jump to a name changed with no selection change: the host redraws its indicator.
+    Repaint,
+    /// Tick again after this long: an open jump ends after a pause.
+    WakeAfter(Duration),
 }
 
 /// What the machine reads and changes: the source, its geometry, its settings, the selection, and where its outcomes go.
@@ -51,6 +58,9 @@ pub trait Surface {
     /// Hands on an outcome.
     fn emit(&mut self, outcome: Outcome);
 }
+
+/// Added to a wake so the tick that ends a jump finds it expired.
+const TICK_SLACK: f64 = 0.005;
 
 /// Where a target lands.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -101,11 +111,19 @@ impl KeyMachine {
         let settings = s.settings();
         let command = settings.map.lookup(input, settings.letters);
         let (letters, timeout) = (settings.letters, settings.type_ahead_timeout);
+        if self.jump_open(input.now, s)
+            && let Some(taken) = self.jump_key(input, s)
+        {
+            return taken;
+        }
         if let Some(command) = command {
             self.type_ahead.reset();
             self.repeating = input.repeat;
             let taken = self.run(command, s);
             self.repeating = false;
+            return taken;
+        }
+        if let Some(taken) = self.jump_begin(input, s) {
             return taken;
         }
         if letters != Letters::TypeAhead {
@@ -128,22 +146,180 @@ impl KeyMachine {
         true
     }
 
+    /// Whether a jump is open at `now`; one the settings no longer allow, or that timed out, ends here.
+    fn jump_open(&mut self, now: f64, s: &mut dyn Surface) -> bool {
+        let timeout = s.settings().type_ahead_timeout.as_secs_f64();
+        let allowed = s.settings().jump != Jump::Off;
+        self.handle.with_session(|session| {
+            if session
+                .as_ref()
+                .is_some_and(|open| !allowed || open.expired(now, timeout))
+            {
+                *session = None;
+            }
+            session.is_some()
+        })
+    }
+
+    /// What an open jump does with `input`: Some(taken), or None for a key that ended it and acts as usual.
+    fn jump_key(&mut self, input: &KeyInput<'_>, s: &mut dyn Surface) -> Option<bool> {
+        let keyed = jump::keyed(input);
+        match keyed {
+            Keyed::Other => {
+                self.handle.end_jump();
+                s.emit(Outcome::Repaint);
+                return None;
+            }
+            Keyed::Escape => {
+                self.handle.end_jump();
+            }
+            Keyed::Keep => {
+                self.touch_jump(input.now, s);
+                return Some(false);
+            }
+            Keyed::Backspace => self.jump_backspace(input.now, s),
+            Keyed::Step(direction) => self.jump_step(direction < 0, input.now, s),
+            Keyed::Type(c) => self.jump_type(c, input.now, s),
+        }
+        s.emit(Outcome::Repaint);
+        Some(true)
+    }
+
+    /// `/`, or a letter with `Jump::Letters`, opens a jump.
+    fn jump_begin(&mut self, input: &KeyInput<'_>, s: &mut dyn Surface) -> Option<bool> {
+        let mode = s.settings().jump;
+        let c = printable(input.event).filter(|_| mode != Jump::Off)?;
+        let timed = match c {
+            '/' => false,
+            ' ' => return None,
+            _ if mode == Jump::Letters => true,
+            _ => return None,
+        };
+        self.handle
+            .with_session(|session| *session = Some(Session::new(!timed, input.now)));
+        if timed {
+            self.jump_type(c, input.now, s);
+        }
+        s.emit(Outcome::Repaint);
+        Some(true)
+    }
+
+    fn touch_jump(&mut self, now: f64, s: &mut dyn Surface) {
+        self.handle.with_session(|session| {
+            if let Some(open) = session {
+                open.touch(now);
+            }
+        });
+        self.wake_jump(now, s);
+    }
+
+    /// Asks for a tick when a timed jump is due to end.
+    fn wake_jump(&mut self, now: f64, s: &mut dyn Surface) {
+        let timeout = s.settings().type_ahead_timeout.as_secs_f64();
+        let left = self.handle.with_session(|session| {
+            session
+                .as_ref()
+                .and_then(|open| open.remaining(now, timeout))
+        });
+        if let Some(left) = left {
+            s.emit(Outcome::WakeAfter(Duration::from_secs_f64(
+                left.max(0.0) + TICK_SLACK,
+            )));
+        }
+    }
+
+    fn jump_type(&mut self, c: char, now: f64, s: &mut dyn Surface) {
+        let typed = jump::fold(c.encode_utf8(&mut [0; 4]));
+        let repeats = self.handle.with_session(|session| {
+            session
+                .as_ref()
+                .is_some_and(|open| !open.prefix.is_empty() && jump::fold(&open.prefix) == typed)
+        });
+        if repeats {
+            return self.jump_step(false, now, s);
+        }
+        let prefix = self.handle.with_session(|session| {
+            session.as_mut().map(|open| {
+                open.prefix.push(c);
+                jump::fold(&open.prefix)
+            })
+        });
+        if let Some(prefix) = prefix {
+            self.jump_to(jump::first_match(s.source(), &prefix), now, s);
+        }
+    }
+
+    fn jump_backspace(&mut self, now: f64, s: &mut dyn Surface) {
+        let prefix = self.handle.with_session(|session| {
+            let open = session.as_mut()?;
+            if open.prefix.pop().is_none() {
+                *session = None;
+                return None;
+            }
+            Some(jump::fold(&open.prefix))
+        });
+        match prefix {
+            Some(prefix) if prefix.is_empty() => self.jump_to(None, now, s),
+            Some(prefix) => self.jump_to(jump::first_match(s.source(), &prefix), now, s),
+            None => {}
+        }
+    }
+
+    fn jump_step(&mut self, backward: bool, now: f64, s: &mut dyn Surface) {
+        let Some(prefix) = self
+            .handle
+            .with_session(|session| session.as_ref().map(|open| jump::fold(&open.prefix)))
+        else {
+            return;
+        };
+        let cursor = s.selection().cursor_index(s.source());
+        self.jump_to(
+            jump::step_match(s.source(), &prefix, cursor, backward),
+            now,
+            s,
+        );
+    }
+
+    /// Selects `found`, or leaves the selection where it is for a miss, and records whether the prefix matches.
+    fn jump_to(&mut self, found: Option<usize>, now: f64, s: &mut dyn Surface) {
+        self.handle.with_session(|session| {
+            if let Some(open) = session.as_mut() {
+                open.matched = found.is_some() || open.prefix.is_empty();
+            }
+        });
+        if let Some(i) = found {
+            op(s, |sel, src| sel.select_only(src, i));
+            s.emit(Outcome::Reveal(i));
+        }
+        self.touch_jump(now, s);
+    }
+
     /// A primary press on the collection: it ends a 10xer range, as a click does in Strata, at once, so the footer is right.
     pub fn pressed(&mut self) {
         self.handle.set_range(None);
+        self.handle.end_jump();
     }
 
     /// Drops what is in progress: the type-ahead prefix, a 10xer range, and commands still queued on the handle.
     pub fn reset(&mut self) {
         self.type_ahead.reset();
+        self.handle.end_jump();
         self.handle.set_range(None);
         while self.handle.next().is_some() {}
         self.last_edge = None;
     }
 
-    /// Runs the commands the host queued on the handle (`KeyHandle::run`).
-    pub fn tick(&mut self, s: &mut dyn Surface) -> bool {
+    /// Runs the commands the host queued on the handle (`KeyHandle::run`), and ends a jump that has been idle for the timeout.
+    pub fn tick(&mut self, now: f64, s: &mut dyn Surface) -> bool {
         let mut handled = false;
+        if self.handle.jump().is_some() {
+            if self.jump_open(now, s) {
+                self.wake_jump(now, s);
+            } else {
+                s.emit(Outcome::Repaint);
+                handled = true;
+            }
+        }
         while let Some(command) = self.handle.next() {
             handled |= self.run(command, s);
         }
@@ -535,7 +711,7 @@ fn activate(s: &mut dyn Surface) -> bool {
 }
 
 /// The character a plain printable key types: no Ctrl, Alt or Super, Shift allowed.
-fn printable(event: &KeyEvent) -> Option<char> {
+pub(super) fn printable(event: &KeyEvent) -> Option<char> {
     let m = event.mods;
     if m.cmd || m.ctrl || m.alt || m.logo {
         return None;

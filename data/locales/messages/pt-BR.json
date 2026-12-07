@@ -243,7 +243,7 @@
   "Copy / cut selected items": "Copiar / recortar itens selecionados",
   "Copy or move?": "Copiar ou mover?",
   "Copy path / name": "Copiar caminho / nome",
-  "Copy path / pin a folder (type-to-search off)": "Copiar caminho / fixar uma pasta (busca ao digitar desativada)",
+  "Copy path / pin a folder (Vim keys, type-to-search off)": "Copiar caminho / fixar uma pasta (teclas do Vim, busca ao digitar desativada)",
   "Copy the selection to a folder": "Copiar a seleção para uma pasta",
   "Could not back up %{path}: %{error}": "Não foi possível fazer backup de %{path}: %{error}",
   "Could not check integration status: %{error}": "Não foi possível verificar o status da integração: %{error}",
@@ -679,7 +679,7 @@
   "Safe replacement is unavailable at this destination": "A substituição segura não está disponível neste destino",
   "Safe replacement is unavailable for this source": "A substituição segura não está disponível para esta origem",
   "Safe to remove": "Pode ser removido com segurança",
-  "Same as %{keys} (type-to-search off)": "Igual a %{keys} (busca ao digitar desativada)",
+  "Same as %{keys} (Vim keys, type-to-search off)": "Igual a %{keys} (teclas do Vim, busca ao digitar desativada)",
   "Save over that file after confirming": "Sobrescrever esse arquivo após confirmar",
   "Save the files in the current folder": "Salvar os arquivos na pasta atual",
   "Save the name in the current folder": "Salvar o nome na pasta atual",
@@ -1233,5 +1233,8 @@
   "%{count} table(s)": "Tabelas: %{count}",
   "%{name} (view)": "%{name} (visão)",
   "Rows %{first}–%{last}": "Linhas %{first}–%{last}",
-  "%{size} B page": "Página de %{size} B"
+  "%{size} B page": "Página de %{size} B",
+  "Jump to the file whose name starts with what you type (type-to-search off)": "Ir para o arquivo cujo nome começa com o que você digitar (busca ao digitar desativada)",
+  "%{keys} while jumping to a name": "%{keys} ao pular para um nome",
+  "Next / previous match": "Próxima / anterior correspondência"
 }
