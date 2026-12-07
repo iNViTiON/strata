@@ -255,7 +255,11 @@ if $publish || $candidate; then
   tag="$tag_prefix$day-$n"
   # The in-app updater and install.sh only understand upstream's version tags,
   # so each release also gets the next nightly version of the Cargo core.
-  core="$(git show HEAD:Cargo.toml | sed -nE 's/^version = "([0-9]+\.[0-9]+\.[0-9]+)"$/\1/p' | head -n 1)"
+  core="$(git show HEAD:Cargo.toml | awk -F'"' '/^\[/ { section = $0 } section == "[package]" && /^version = / { print $2; exit }')"
+  if [[ ! "$core" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+    echo "error: no [package] version in Cargo.toml" >&2
+    exit 1
+  fi
   version_tags="$(git ls-remote --tags --refs "$remote" 'v*' | sed 's#.*refs/tags/##')"
   version="$(python3 scripts/release_version.py --current-version "$core" --bump patch \
     --mode nightly --date "$day" --tags "$version_tags")"
