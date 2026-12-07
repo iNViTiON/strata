@@ -1615,5 +1615,11 @@
   "Sorted descending": "按降序排序",
   "Another operation is active": "另一项操作正在进行",
   "Finish or minimize that operation before retrying deletion. The failed items have not been deleted.": "重试删除前，请先完成该操作或将其最小化。失败的项目尚未删除。",
-  "Open Diagnostics": "打开诊断"
+  "Open Diagnostics": "打开诊断",
+  "Default typing mode": "默认键入模式",
+  "Vim keys": "Vim 键",
+  "Jump to name": "按名称跳转",
+  "What letters do while Type to search is off. Vim keys keep h, j, k and l as arrows and start jumping with /; Jump to name jumps to the file whose name starts with what you type.": "关闭“键入即搜索”时字母键的作用。“Vim 键”让 h、j、k、l 保持为方向键，并以 / 开始跳转；“按名称跳转”会跳到名称以所键入内容开头的文件。",
+  "Type a name": "输入名称",
+  "settings_keywords.typing-mode": "跳转 名称 前缀 键入 vim 键 hjkl 字母"
 }

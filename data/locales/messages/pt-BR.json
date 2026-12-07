@@ -242,7 +242,7 @@
   "Copy / cut selected items": "Copiar / recortar itens selecionados",
   "Copy or move?": "Copiar ou mover?",
   "Copy path / name": "Copiar caminho / nome",
-  "Copy path / pin a folder (type-to-search off)": "Copiar caminho / fixar uma pasta (busca ao digitar desativada)",
+  "Copy path / pin a folder (Vim keys, type-to-search off)": "Copiar caminho / fixar uma pasta (teclas do Vim, busca ao digitar desativada)",
   "Copy the selection to a folder": "Copiar a seleção para uma pasta",
   "Could not back up %{path}: %{error}": "Não foi possível fazer backup de %{path}: %{error}",
   "Could not check integration status: %{error}": "Não foi possível verificar o status da integração: %{error}",
@@ -677,7 +677,7 @@
   "Safe replacement is unavailable at this destination": "A substituição segura não está disponível neste destino",
   "Safe replacement is unavailable for this source": "A substituição segura não está disponível para esta origem",
   "Safe to remove": "Pode ser removido com segurança",
-  "Same as %{keys} (type-to-search off)": "Igual a %{keys} (busca ao digitar desativada)",
+  "Same as %{keys} (Vim keys, type-to-search off)": "Igual a %{keys} (teclas do Vim, busca ao digitar desativada)",
   "Save over that file after confirming": "Sobrescrever esse arquivo após confirmar",
   "Save the files in the current folder": "Salvar os arquivos na pasta atual",
   "Save the name in the current folder": "Salvar o nome na pasta atual",
@@ -1175,5 +1175,8 @@
   "“%{name}” is no longer there, so the move could not be redone. The replaced original is still in Trash.": "“%{name}” não está mais lá, então a movimentação não pôde ser refeita. O original substituído ainda está na Lixeira.",
   "The moved items are no longer there, so the move could not be undone. Their replaced originals are still in Trash.": "Os itens movidos não estão mais lá, então a movimentação não pôde ser desfeita. Os originais substituídos ainda estão na Lixeira.",
   "The moved items are no longer there, so the move could not be redone. Their replaced originals are still in Trash.": "Os itens movidos não estão mais lá, então a movimentação não pôde ser refeita. Os originais substituídos ainda estão na Lixeira.",
-  "%{reason} Open Settings → Diagnostics to check the preview sandbox.": "%{reason} Abra Configurações → Diagnóstico para verificar o sandbox de pré-visualização."
+  "%{reason} Open Settings → Diagnostics to check the preview sandbox.": "%{reason} Abra Configurações → Diagnóstico para verificar o sandbox de pré-visualização.",
+  "Jump to the file whose name starts with what you type (type-to-search off)": "Ir para o arquivo cujo nome começa com o que você digitar (busca ao digitar desativada)",
+  "%{keys} while jumping to a name": "%{keys} ao pular para um nome",
+  "Next / previous match": "Próxima / anterior correspondência"
 }

@@ -242,7 +242,7 @@
   "Copy / cut selected items": "Kijelölt elemek másolása / kivágása",
   "Copy or move?": "Másolás vagy áthelyezés?",
   "Copy path / name": "Útvonal / név másolása",
-  "Copy path / pin a folder (type-to-search off)": "Útvonal másolása / mappa rögzítése (gépeléses keresés kikapcsolva)",
+  "Copy path / pin a folder (Vim keys, type-to-search off)": "Útvonal másolása / mappa rögzítése (Vim-billentyűk, gépeléses keresés kikapcsolva)",
   "Copy the selection to a folder": "Kijelölés másolása egy mappába",
   "Could not back up %{path}: %{error}": "Nem sikerült biztonsági mentést készíteni a(z) %{path} útvonalról: %{error}",
   "Could not check integration status: %{error}": "Nem sikerült ellenőrizni az integráció állapotát: %{error}",
@@ -677,7 +677,7 @@
   "Safe replacement is unavailable at this destination": "Nem érhető el a biztonságos csere ezen a célhelyen",
   "Safe replacement is unavailable for this source": "Nem érhető el a biztonságos csere ehhez a forráshoz",
   "Safe to remove": "Biztonságosan eltávolítható",
-  "Same as %{keys} (type-to-search off)": "Ugyanaz, mint a(z) %{keys} (gépeléses keresés kikapcsolva)",
+  "Same as %{keys} (Vim keys, type-to-search off)": "Ugyanaz, mint a(z) %{keys} (Vim-billentyűk, gépeléses keresés kikapcsolva)",
   "Save over that file after confirming": "Fájl felülírása megerősítés után",
   "Save the files in the current folder": "Fájlok mentése a jelenlegi mappába",
   "Save the name in the current folder": "Név mentése a jelenlegi mappába",
@@ -1175,5 +1175,8 @@
   "“%{name}” is no longer there, so the move could not be redone. The replaced original is still in Trash.": "A(z) „%{name}” már nincs ott, ezért az áthelyezés nem hajtható végre újra. A lecserélt eredeti még a kukában van.",
   "The moved items are no longer there, so the move could not be undone. Their replaced originals are still in Trash.": "Az áthelyezett elemek már nincsenek ott, ezért az áthelyezés nem vonható vissza. A lecserélt eredetik még a kukában vannak.",
   "The moved items are no longer there, so the move could not be redone. Their replaced originals are still in Trash.": "Az áthelyezett elemek már nincsenek ott, ezért az áthelyezés nem hajtható végre újra. A lecserélt eredetik még a kukában vannak.",
-  "%{reason} Open Settings → Diagnostics to check the preview sandbox.": "%{reason} A Beállítások → Diagnosztika menüben ellenőrizheti a homokozó előnézetét."
+  "%{reason} Open Settings → Diagnostics to check the preview sandbox.": "%{reason} A Beállítások → Diagnosztika menüben ellenőrizheti a homokozó előnézetét.",
+  "Jump to the file whose name starts with what you type (type-to-search off)": "Ugrás arra a fájlra, amelynek neve azzal kezdődik, amit begépel (gépeléses keresés kikapcsolva)",
+  "%{keys} while jumping to a name": "%{keys} névre ugrás közben",
+  "Next / previous match": "Következő / előző találat"
 }

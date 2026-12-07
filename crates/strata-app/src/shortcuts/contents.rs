@@ -211,7 +211,7 @@ const DEFAULT_NAVIGATION: &[Shortcut] = &[
             UP.alternate(1),
             RIGHT.alternate(1)
         ]),
-        "Same as %{keys} (type-to-search off)",
+        "Same as %{keys} (Vim keys, type-to-search off)",
     )
     .mentioning(Mention::Keys(Any(shown![
         LEFT.alternate(0),
@@ -219,6 +219,15 @@ const DEFAULT_NAVIGATION: &[Shortcut] = &[
         UP.alternate(0),
         RIGHT.alternate(0)
     ]))),
+    row(
+        One(JUMP_START.shown()),
+        "Jump to the file whose name starts with what you type (type-to-search off)",
+    ),
+    within(
+        "%{keys} while jumping to a name",
+        Any(shown![NEXT_NAME, PREVIOUS_NAME]),
+        "Next / previous match",
+    ),
     within(
         "%{keys} at top",
         One(UP.alternate(0).shown()),
@@ -340,7 +349,7 @@ const DEFAULT_FILES: &[Shortcut] = &[
     row(One(CONTEXT_MENU.shown()), "Open the context menu"),
     row(
         Any(shown![COPY_PATH, PIN]),
-        "Copy path / pin a folder (type-to-search off)",
+        "Copy path / pin a folder (Vim keys, type-to-search off)",
     ),
 ];
 

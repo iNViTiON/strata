@@ -242,7 +242,7 @@
   "Copy / cut selected items": "선택 항목 복사 / 잘라내기",
   "Copy or move?": "복사할까요, 이동할까요?",
   "Copy path / name": "경로 / 이름 복사",
-  "Copy path / pin a folder (type-to-search off)": "경로 복사 / 폴더 고정(입력 검색 꺼짐)",
+  "Copy path / pin a folder (Vim keys, type-to-search off)": "경로 복사 / 폴더 고정(Vim 키, 입력 검색 꺼짐)",
   "Copy the selection to a folder": "선택 항목을 폴더에 복사",
   "Could not back up %{path}: %{error}": "%{path}을(를) 백업할 수 없습니다: %{error}",
   "Could not check integration status: %{error}": "통합 상태를 확인할 수 없습니다: %{error}",
@@ -677,7 +677,7 @@
   "Safe replacement is unavailable at this destination": "이 대상에서는 안전한 바꾸기를 사용할 수 없습니다",
   "Safe replacement is unavailable for this source": "이 원본에는 안전한 바꾸기를 사용할 수 없습니다",
   "Safe to remove": "분리해도 안전함",
-  "Same as %{keys} (type-to-search off)": "%{keys} 키와 같음(입력 검색 꺼짐)",
+  "Same as %{keys} (Vim keys, type-to-search off)": "%{keys} 키와 같음(Vim 키, 입력 검색 꺼짐)",
   "Save over that file after confirming": "확인 후 해당 파일에 덮어쓰기",
   "Save the files in the current folder": "현재 폴더에 파일 저장",
   "Save the name in the current folder": "현재 폴더에 해당 이름으로 저장",
@@ -1175,5 +1175,8 @@
   "“%{name}” is no longer there, so the move could not be redone. The replaced original is still in Trash.": "“%{name}” 항목이 더 이상 그 위치에 없어 이동을 다시 실행할 수 없습니다. 대체된 원본은 아직 휴지통에 있습니다.",
   "The moved items are no longer there, so the move could not be undone. Their replaced originals are still in Trash.": "이동한 항목이 더 이상 그 위치에 없어 이동을 실행 취소할 수 없습니다. 대체된 원본은 아직 휴지통에 있습니다.",
   "The moved items are no longer there, so the move could not be redone. Their replaced originals are still in Trash.": "이동한 항목이 더 이상 그 위치에 없어 이동을 다시 실행할 수 없습니다. 대체된 원본은 아직 휴지통에 있습니다.",
-  "%{reason} Open Settings → Diagnostics to check the preview sandbox.": "%{reason} 설정 → 진단에서 미리보기 샌드박스를 확인하세요."
+  "%{reason} Open Settings → Diagnostics to check the preview sandbox.": "%{reason} 설정 → 진단에서 미리보기 샌드박스를 확인하세요.",
+  "Jump to the file whose name starts with what you type (type-to-search off)": "입력한 글자로 이름이 시작하는 파일로 이동(입력 검색 꺼짐)",
+  "%{keys} while jumping to a name": "이름으로 이동 중 %{keys}",
+  "Next / previous match": "다음 / 이전 일치 항목"
 }

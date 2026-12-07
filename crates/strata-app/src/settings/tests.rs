@@ -4,8 +4,8 @@ use rune::{Key, KeyEvent, Mods};
 use strata_components::sidebar::Step;
 use strata_core::model::{Location, MetadataValue};
 use strata_desktop::settings::{
-    CornerRoundness, Preferences, ScrollbarHoverWidth, default_corner_roundness, folder_views_path,
-    save_notice::NoticeProblem, settings_path,
+    CornerRoundness, Preferences, ScrollbarHoverWidth, TypingMode, default_corner_roundness,
+    folder_views_path, save_notice::NoticeProblem, settings_path,
 };
 use strata_kit::{shape, slots::scroll as scroll_tokens};
 
@@ -17,7 +17,7 @@ use crate::{
     portal::{ChooserKind, ChooserRequest},
     shell,
     startup::{self, UiThread},
-    test_support::{PATIENCE, fixture, in_own_process, send_key},
+    test_support::{PATIENCE, fixture, folder_of, in_own_process, send_key},
 };
 
 const MODULE: &str = "settings::tests";
@@ -254,6 +254,104 @@ fn arrow_navigation_scoped_applies_at_startup_and_toggles_live_across_windows() 
             send_key(&mut first, left);
             while first.turn() {}
             assert_eq!(focused(&mut first).as_deref(), Some(crate::columns::VIEW));
+        },
+    );
+}
+
+#[test]
+fn default_typing_mode_applies_before_settings_and_changes_live_across_windows() {
+    in_proc(
+        "default_typing_mode_applies_before_settings_and_changes_live_across_windows",
+        || {
+            write_settings(
+                "mode = \"theme\"\ntheme = \"tokyo-night\"\ntype_to_search = false\ntyping_mode = \"jump_to_name\"\n",
+            );
+            let folder = folder_of(&["alpha.txt", "bravo.txt", "charlie.txt"]);
+            let ui = UiThread::claim().unwrap();
+            let mut first = Offscreen::new(ui, startup::load_settings());
+            let mut second = Offscreen::new(ui, shell::share_settings(first.app()));
+            let mut chooser = open_chooser(ui, shell::share_settings(first.app()), folder.path());
+            for h in [&mut first, &mut second, &mut chooser] {
+                h.app().open(Location::local(folder.path()));
+                wait(h, |h| {
+                    h.app()
+                        .browser()
+                        .column_entry_counts(0)
+                        .is_some_and(|counts| counts.total == 3)
+                });
+                h.runtime().update(|app, tx| {
+                    tx.focus(shell::view_focus(app).unwrap().to_owned(), true);
+                });
+                while h.turn() {}
+            }
+            let selected = |h: &Offscreen| -> Vec<String> {
+                h.app()
+                    .browser()
+                    .selected_entries()
+                    .into_iter()
+                    .map(|entry| entry.display_name)
+                    .collect()
+            };
+            let type_key = |h: &mut Offscreen, text: &str| {
+                let event = KeyEvent {
+                    key: Key::Text(text.into()),
+                    mods: Mods::default(),
+                };
+                send_key(h, event);
+                while h.turn() {}
+            };
+            let jumping = |h: &Offscreen| crate::jump_to_name::open(h.app());
+
+            for (h, letter, name) in [
+                (&mut first, "c", "charlie.txt"),
+                (&mut second, "b", "bravo.txt"),
+                (&mut chooser, "a", "alpha.txt"),
+            ] {
+                type_key(h, letter);
+                assert_eq!(selected(h), [name]);
+                assert!(jumping(h));
+                send_key(
+                    h,
+                    KeyEvent {
+                        key: Key::Escape,
+                        mods: Mods::default(),
+                    },
+                );
+                while h.turn() {}
+                assert!(!jumping(h));
+            }
+
+            change(&mut first, |s| s.typing_mode = TypingMode::VimKeys);
+            for h in [&mut second, &mut chooser] {
+                assert!(reads(h, |s| s.typing_mode == TypingMode::VimKeys));
+            }
+            type_key(&mut second, "c");
+            assert!(!jumping(&second) && selected(&second) == ["bravo.txt"]);
+            type_key(&mut second, "j");
+            assert_eq!(selected(&second), ["charlie.txt"]);
+            type_key(&mut second, "/");
+            type_key(&mut second, "a");
+            assert!(jumping(&second) && selected(&second) == ["alpha.txt"]);
+            change(&mut first, |s| s.type_to_search = true);
+            assert!(reads(&mut second, |s| s.type_to_search));
+            while second.turn() {}
+            assert!(!jumping(&second));
+
+            change(&mut first, |s| {
+                s.type_to_search = false;
+                s.typing_mode = TypingMode::JumpToName;
+            });
+            assert!(reads(&mut second, |s| s.typing_mode == TypingMode::JumpToName));
+            second.runtime().update(|app, tx| {
+                let _ = shell::show_view(app, "list", tx);
+            });
+            while second.turn() {}
+            second.runtime().update(|app, tx| {
+                tx.focus(shell::view_focus(app).unwrap().to_owned(), true);
+            });
+            while second.turn() {}
+            type_key(&mut second, "b");
+            assert!(jumping(&second) && selected(&second) == ["bravo.txt"]);
         },
     );
 }
