@@ -643,6 +643,7 @@ pub(super) fn render_ready(app: &mut App, loaded: Preview, tx: &mut Tx) {
     app.preview.header_source = Some((loaded.entry.clone(), Some(loaded.content_type.clone())));
     app.preview.header = identity_for(&app.look, &loaded.entry, Some(&loaded.content_type));
     app.preview.viewer = build_ready_viewer(app, loaded, focus_archive, tx);
+    super::expanded::follow_presentation(app);
     app.preview.outgoing_audio_art = None;
     if !matches!(app.preview.viewer, Viewer::Media(_)) {
         app.preview.media_checks.stop();

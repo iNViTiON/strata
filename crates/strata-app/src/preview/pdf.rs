@@ -118,16 +118,14 @@ impl PdfViewer {
 
     /// Renders later pages within the renderer's larger limits, at a width in
     /// device pixels. Pages already held keep their pixels.
-    #[cfg_attr(
-        not(test),
-        expect(
-            dead_code,
-            reason = "called by features that present the preview larger than the drawer"
-        )
-    )]
     pub(super) fn render_expanded(&mut self, expanded: bool) {
         self.expanded = expanded;
         self.state.set_caps(caps_for(expanded));
+    }
+
+    #[cfg(test)]
+    pub(super) fn renders_expanded(&self) -> bool {
+        self.expanded
     }
 
     pub(super) fn id(&self) -> u64 {
@@ -182,6 +180,16 @@ fn decode(png: &[u8], text: Option<&PdfTextLayer>) -> Result<PageReply, String> 
         rgba: rgba.into_raw(),
         text: text_layer(text),
     })
+}
+
+/// Renders pages within the limits of how the preview is presented.
+pub(super) fn follow_presentation(app: &mut App) {
+    let expanded = app.preview.presentation.detail().is_expanded();
+    if let Viewer::Pdf(pdf) = &mut app.preview.viewer
+        && pdf.expanded != expanded
+    {
+        pdf.render_expanded(expanded);
+    }
 }
 
 pub(super) fn labels() -> PdfLabels {
