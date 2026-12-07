@@ -11,14 +11,21 @@
         "aarch64-linux"
       ];
       forAllSystems = nixpkgs.lib.genAttrs systems;
+      # The package links UnRAR (unfree); nothing else here is allowed to be.
+      pkgsFor =
+        system:
+        import nixpkgs {
+          inherit system;
+          config.allowUnfreePredicate = pkg: nixpkgs.lib.getName pkg == "strata";
+        };
     in
     {
       packages = forAllSystems (
         system:
         let
-          pkgs = nixpkgs.legacyPackages.${system};
-          strata = pkgs.callPackage ./package.nix {
-            buildCommit = self.shortRev or self.dirtyShortRev or null;
+          strata = (pkgsFor system).callPackage ./nix/strata.nix {
+            revision = self.rev or self.dirtyRev or null;
+            shortRevision = self.shortRev or self.dirtyShortRev or "unknown";
           };
         in
         {
