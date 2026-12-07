@@ -6,7 +6,7 @@ use rune::Tx;
 use strata_components::{
     collection::{
         element::DropOver,
-        keyboard::{KeySettings, Letters},
+        keyboard::KeySettings,
         selection::{Listing, SyncRule},
     },
     columns::{ColumnSources, ColumnsState, Focus, Opening},
@@ -122,11 +122,7 @@ pub(super) fn live_keys(settings: &Preferences, multiple: bool) -> Option<KeySet
     if settings.tenxer_mode {
         Some(KeySettings::tenxer().multiple(multiple))
     } else if !settings.type_to_search {
-        Some(
-            KeySettings::default()
-                .letters(Letters::Arrows)
-                .multiple(multiple),
-        )
+        Some(crate::jump_to_name::untyped_keys(settings, true).multiple(multiple))
     } else if !multiple {
         Some(KeySettings::default().multiple(false))
     } else {

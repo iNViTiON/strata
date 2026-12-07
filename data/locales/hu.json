@@ -1615,5 +1615,11 @@
   "Sorted descending": "Csökkenő sorrendbe rendezve",
   "Another operation is active": "Egy másik művelet aktív",
   "Finish or minimize that operation before retrying deletion. The failed items have not been deleted.": "Fejezze be vagy minimalizálja azt a műveletet, mielőtt újrapróbálja a törlést. A sikertelen elemek nem lettek törölve.",
-  "Open Diagnostics": "Diagnosztika megnyitása"
+  "Open Diagnostics": "Diagnosztika megnyitása",
+  "Default typing mode": "Alapértelmezett gépelési mód",
+  "Vim keys": "Vim-billentyűk",
+  "Jump to name": "Ugrás névre",
+  "What letters do while Type to search is off. Vim keys keep h, j, k and l as arrows and start jumping with /; Jump to name jumps to the file whose name starts with what you type.": "Mit csinálnak a betűk, amíg a „Gépelés a kereséshez” ki van kapcsolva. A „Vim-billentyűk” megtartják a h, j, k és l nyílként való működését, és a / billentyűvel indul az ugrás; az „Ugrás névre” arra a fájlra ugrik, amelynek neve azzal kezdődik, amit begépel.",
+  "Type a name": "Írjon be egy nevet",
+  "settings_keywords.typing-mode": "ugrás név előtag vim billentyűk hjkl betűk gépelés"
 }

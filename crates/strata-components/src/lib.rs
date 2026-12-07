@@ -17,6 +17,8 @@ pub mod footer;
 pub mod header;
 /// Virtualized icons grid view.
 pub mod icons_grid;
+/// The pill that shows a jump to a name's prefix.
+pub mod jump_indicator;
 /// View-scoped key-preview hook for modal overlays.
 pub mod key_preview;
 /// Virtualized tabular list view.

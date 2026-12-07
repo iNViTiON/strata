@@ -242,7 +242,7 @@
   "Copy / cut selected items": "Копировать / вырезать выбранное",
   "Copy or move?": "Копировать или переместить?",
   "Copy path / name": "Копировать путь / имя",
-  "Copy path / pin a folder (type-to-search off)": "Копировать путь / закрепить папку (поиск при вводе отключён)",
+  "Copy path / pin a folder (Vim keys, type-to-search off)": "Копировать путь / закрепить папку (клавиши Vim, поиск при вводе отключён)",
   "Copy the selection to a folder": "Копировать выбранное в папку",
   "Could not back up %{path}: %{error}": "Не удалось создать резервную копию %{path}: %{error}",
   "Could not check integration status: %{error}": "Не удалось проверить состояние интеграции: %{error}",
@@ -677,7 +677,7 @@
   "Safe replacement is unavailable at this destination": "Безопасная замена недоступна в этом месте назначения",
   "Safe replacement is unavailable for this source": "Безопасная замена недоступна для этого источника",
   "Safe to remove": "Можно извлечь",
-  "Same as %{keys} (type-to-search off)": "То же, что %{keys} (поиск при вводе отключён)",
+  "Same as %{keys} (Vim keys, type-to-search off)": "То же, что %{keys} (клавиши Vim, поиск при вводе отключён)",
   "Save over that file after confirming": "Перезаписать тот файл после подтверждения",
   "Save the files in the current folder": "Сохранить файлы в текущей папке",
   "Save the name in the current folder": "Сохранить с этим именем в текущей папке",
@@ -1175,5 +1175,8 @@
   "“%{name}” is no longer there, so the move could not be redone. The replaced original is still in Trash.": "Элемента «%{name}» там больше нет, поэтому повторить перемещение не удалось. Заменённый оригинал всё ещё в корзине.",
   "The moved items are no longer there, so the move could not be undone. Their replaced originals are still in Trash.": "Перемещённых элементов там больше нет, поэтому отменить перемещение не удалось. Их заменённые оригиналы всё ещё в корзине.",
   "The moved items are no longer there, so the move could not be redone. Their replaced originals are still in Trash.": "Перемещённых элементов там больше нет, поэтому повторить перемещение не удалось. Их заменённые оригиналы всё ещё в корзине.",
-  "%{reason} Open Settings → Diagnostics to check the preview sandbox.": "%{reason} Откройте «Настройки» → «Диагностика», чтобы проверить песочницу предпросмотра."
+  "%{reason} Open Settings → Diagnostics to check the preview sandbox.": "%{reason} Откройте «Настройки» → «Диагностика», чтобы проверить песочницу предпросмотра.",
+  "Jump to the file whose name starts with what you type (type-to-search off)": "Перейти к файлу, имя которого начинается с введённых символов (поиск при вводе отключён)",
+  "%{keys} while jumping to a name": "%{keys} при переходе по имени",
+  "Next / previous match": "Следующее / предыдущее совпадение"
 }

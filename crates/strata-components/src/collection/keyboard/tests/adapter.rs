@@ -18,6 +18,7 @@ struct Host {
     geo: UniformRows,
     sel: Selection,
     settings: Rc<Settings>,
+    now: f64,
 }
 
 impl Host {
@@ -33,16 +34,25 @@ impl Host {
             geo: UniformRows::new(10, 20.0, 400.0).viewport_height(200.0),
             sel: Selection::new(),
             settings: Rc::new(s),
+            now: 0.0,
         }
     }
     fn with(&mut self, f: impl FnOnce(&mut Ctx<'_>) -> Flow) -> (Flow, Vec<Effect>) {
-        let mut cx = Ctx::new(&self.src, &self.geo, Rect::default(), 0.0, &mut self.sel)
-            .with_settings(self.settings.clone());
+        let mut cx = Ctx::new(
+            &self.src,
+            &self.geo,
+            Rect::default(),
+            self.now,
+            &mut self.sel,
+        )
+        .with_settings(self.settings.clone());
         (f(&mut cx), cx.effects().to_vec())
     }
     fn key(&mut self, k: &mut Keyboard, key: Key, mods: Mods) -> (Flow, Vec<Effect>) {
         let ev = KeyEvent { key, mods };
-        self.with(|cx| k.key(&KeyInput::new(&ev), cx))
+        let mut input = KeyInput::new(&ev);
+        input.now = self.now;
+        self.with(|cx| k.key(&input, cx))
     }
     fn cursor(&self) -> Option<usize> {
         self.sel.cursor_index(&self.src)
@@ -165,4 +175,35 @@ fn adapter_intents_settings_ticks_pointer_interruption_and_reset() {
     k.reset();
     ta.key(&mut k, Key::Text("c".into()), plain);
     assert_eq!(ta.cursor(), Some(2));
+}
+
+#[test]
+fn adapter_jump_selects_wakes_for_its_timeout_and_ends_on_a_tick() {
+    let plain = Mods::default();
+    let mut h = Host::new(Some(KeySettings::default().jump(Jump::Letters)));
+    h.src = source(&["bat", "bee", "cat"]);
+    h.geo = UniformRows::new(3, 20.0, 400.0);
+    let handle = KeyHandle::new();
+    let mut k = Keyboard::new(handle.clone());
+    assert!(!k.needs_tick());
+
+    let (flow, eff) = h.key(&mut k, Key::Text("c".into()), plain);
+    assert!(flow == Flow::Handled && h.cursor() == Some(2) && k.needs_tick());
+    assert!(
+        eff.iter().any(
+            |e| matches!(e, Effect::WakeAfter(after) if (0.9..1.1).contains(&after.as_secs_f64()))
+        ) && eff.iter().any(|e| matches!(e, Effect::Reveal(2)))
+    );
+    assert_eq!(handle.jump().map(|jump| jump.prefix), Some("c".to_owned()));
+
+    h.now = 0.5;
+    assert_eq!(h.with(|cx| k.tick(cx)).0, Flow::Pass);
+    assert!(handle.jump().is_some());
+    h.now = 2.0;
+    assert_eq!(h.with(|cx| k.tick(cx)).0, Flow::Handled);
+    assert!(handle.jump().is_none() && !k.needs_tick() && h.cursor() == Some(2));
+
+    h.key(&mut k, Key::Text("b".into()), plain);
+    k.reset();
+    assert!(handle.jump().is_none());
 }

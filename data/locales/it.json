@@ -1615,5 +1615,11 @@
   "Sorted descending": "Ordinato in modo decrescente",
   "Another operation is active": "È in corso un’altra operazione",
   "Finish or minimize that operation before retrying deletion. The failed items have not been deleted.": "Completa o riduci a icona l’operazione prima di riprovare a eliminare. Gli elementi con errori non sono stati eliminati.",
-  "Open Diagnostics": "Apri diagnostica"
+  "Open Diagnostics": "Apri diagnostica",
+  "Default typing mode": "Modalità di digitazione predefinita",
+  "Vim keys": "Tasti Vim",
+  "Jump to name": "Vai al nome",
+  "What letters do while Type to search is off. Vim keys keep h, j, k and l as arrows and start jumping with /; Jump to name jumps to the file whose name starts with what you type.": "Cosa fanno le lettere quando «Digita per cercare» è disattivato. «Tasti Vim» mantiene h, j, k e l come frecce e avvia il salto con /; «Vai al nome» passa al file il cui nome inizia con ciò che digiti.",
+  "Type a name": "Digita un nome",
+  "settings_keywords.typing-mode": "salto saltare vai nome prefisso digitazione vim tasti hjkl lettere"
 }
