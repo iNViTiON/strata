@@ -433,6 +433,9 @@ fn assert_unselected_space_and_field_space(h: &mut Offscreen, notes: &Location, 
     space(h);
     wait_until(h, |h| previews(h, nested));
     press(h, Key::Text(" ".into()), SHIFT);
+    assert!(h.app().preview.enabled && crate::preview::expanded::is_open(h.app()));
+    esc(h);
+    space(h);
     assert!(!h.app().preview.enabled);
 
     press(h, Key::Text("f".into()), CTRL);
