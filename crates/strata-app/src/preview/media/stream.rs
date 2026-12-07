@@ -3,6 +3,7 @@
 use std::{
     cell::{Cell, RefCell},
     collections::VecDeque,
+    path::Path,
     rc::{Rc, Weak},
     time::Duration,
 };
@@ -56,6 +57,15 @@ const PROGRESS_TIMEOUT: f64 = media::FRAME_TIMEOUT.as_secs_f64();
 const PUMP_INTERVAL: Duration = Duration::from_millis(8);
 /// How often a waiting player polls while a cancelled worker finishes.
 const WAITING: Duration = Duration::from_millis(16);
+
+/// A neighbor's decoder, handed to the player that now shows its file.
+pub(super) struct Promoted {
+    pub(super) session: Session,
+    /// The events it had delivered while parked: its header and first picture.
+    pub(super) events: Received,
+    pub(super) tick: u32,
+    pub(super) size: MediaPreviewSize,
+}
 
 /// What a pump hands the app: the events of one session, in order.
 pub(super) type Received = Vec<Event>;
@@ -286,8 +296,8 @@ pub(super) struct Stream {
 impl Stream {
     pub(super) fn new(source: SandboxedMedia, inlet: Inlet, start_percent: u32, now: f64) -> Self {
         let size = source.size;
-        let previewed = positions::recall(&source.path).is_some();
-        let restore = positions::resume(&source.path);
+        let requested = start_percent > 0;
+        let (start_percent, restore) = recall_opening(&source.path, start_percent);
         Self {
             source,
             inlet,
@@ -333,12 +343,37 @@ impl Stream {
             dormant: false,
             resized_at: None,
             looped: false,
-            start_percent: if previewed { 0 } else { start_percent },
+            start_percent,
             restore,
-            start_requested: start_percent > 0,
+            start_requested: requested,
             error: None,
             now,
         }
+    }
+
+    /// Takes a neighbor's promoted decoder as this stream's own. What it had read while
+    /// parked reaches the player first, as the pump's events would.
+    pub(super) fn adopt(&mut self, promoted: Promoted, now: f64) {
+        self.now = now;
+        self.restore = None;
+        self.start_percent = 0;
+        self.session += 1;
+        self.restart = None;
+        self.starting = Some(now);
+        self.position_us = media::timestamp(promoted.tick);
+        self.decoding_size = promoted.size;
+        if self.source.size != promoted.size {
+            self.resized_at = Some(now);
+        }
+        self.pump = Some(Pump::adopt(
+            promoted.session,
+            self.session,
+            self.inlet.clone(),
+        ));
+        let (viewer, deliver, generation) = (self.inlet.viewer, self.inlet.deliver, self.session);
+        self.inlet.later.then(move |app: &mut App, tx: &mut Tx| {
+            deliver(app, (viewer, generation), promoted.events, tx)
+        });
     }
 
     /// Plays from the start again at the end, as a GIF does.
@@ -458,6 +493,11 @@ impl Stream {
 
     pub(super) fn error(&self) -> Option<&str> {
         self.error.as_ref().map(StreamError::message)
+    }
+
+    /// The first picture or sample is in: the player has settled.
+    pub(super) fn has_frame(&self) -> bool {
+        self.first_frame
     }
 
     pub(super) fn has_received_media(&self) -> bool {
@@ -893,26 +933,18 @@ impl Stream {
 
     fn prepared(&mut self, header: Header) {
         self.header = Some(header);
-        let known = header.duration_us != media::MAX_DURATION_US;
-        let video = header.width > 0;
-        if let Some(saved) = self
-            .restore
-            .take()
-            .filter(|&saved| video && saved < header.duration_us)
-        {
-            tracing::debug!(position_us = saved, "resuming media preview");
-            self.restart_at(saved);
-            return;
-        }
-        let percent = std::mem::take(&mut self.start_percent);
-        if header.raw_video {
+        let restore = self.restore.take();
+        let restoring = restore.is_some_and(|saved| restores(&header, saved));
+        let percent = if restoring {
+            self.start_percent
+        } else {
+            std::mem::take(&mut self.start_percent)
+        };
+        if !restoring && header.raw_video {
             self.start_requested = false;
         }
-        let start = (video && known && !header.raw_video)
-            .then(|| header.duration_us / 100 * u64::from(percent))
-            .filter(|&position| media::seek_tick(position, header.duration_us) > 0);
-        if let Some(position) = start {
-            tracing::debug!(position_us = position, "starting video preview");
+        if let Some(position) = opening_position(&header, restore, percent) {
+            tracing::debug!(position_us = position, "opening media preview");
             self.restart_at(position);
             return;
         }
@@ -1325,6 +1357,30 @@ impl Stream {
             positions::forget(&path);
         }
     }
+}
+
+/// What a stream opening `path` starts from: the configured start percentage, unless the
+/// file was previewed this session, and the position it was left at.
+pub(super) fn recall_opening(path: &Path, start_percent: u32) -> (u32, Option<u64>) {
+    let previewed = positions::recall(path).is_some();
+    let percent = if previewed { 0 } else { start_percent };
+    (percent, positions::resume(path))
+}
+
+fn restores(header: &Header, saved: u64) -> bool {
+    header.width > 0 && saved < header.duration_us
+}
+
+/// Where a file with `header` opens: the position it was left at, else the configured
+/// start. `None` starts at the beginning.
+pub(super) fn opening_position(header: &Header, restore: Option<u64>, percent: u32) -> Option<u64> {
+    if let Some(saved) = restore.filter(|&saved| restores(header, saved)) {
+        return Some(saved);
+    }
+    let known = header.duration_us != media::MAX_DURATION_US;
+    (header.width > 0 && known && !header.raw_video)
+        .then(|| header.duration_us / 100 * u64::from(percent))
+        .filter(|&position| media::seek_tick(position, header.duration_us) > 0)
 }
 
 fn open_audio_output(volume: f32, muted: bool) -> Result<AudioOutput, AudioOutputError> {
