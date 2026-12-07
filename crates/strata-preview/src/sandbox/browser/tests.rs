@@ -322,7 +322,15 @@ fn cache_pool_fairness_expiry_and_fencing() {
         let guard = gate.lock().expect("l");
         let c = Cancellation::default();
         let err = std::thread::scope(|s| {
-            let w = s.spawn(|| request(&fpool, &clip, Operation::MediaMetadata, &c));
+            let w = s.spawn(|| {
+                request(
+                    &fpool,
+                    &clip,
+                    Operation::MediaMetadata,
+                    &c,
+                    PreviewPriority::Current,
+                )
+            });
             while Arc::strong_count(&gate) < 3 && !w.is_finished() {
                 std::thread::sleep(Duration::from_millis(1));
             }
@@ -451,4 +459,108 @@ fn the_expanded_image_operation_has_its_own_wire_number_and_kind() {
     );
     assert_eq!(invalid_output_label(operation), "Invalid preview render");
     assert!(check_input_size(operation, super::super::MAX_RASTER_INPUT_BYTES + 1, false).is_err());
+}
+
+fn idle_pool(limit: usize) -> Pool {
+    test_pool(
+        limit,
+        &vec![Instant::now(); limit],
+        DEFAULT_WORKER_IDLE_TIMEOUT,
+    )
+}
+
+fn wait_for_state(pool: &Pool, condition: impl Fn(&PoolState) -> bool) {
+    let deadline = Instant::now() + Duration::from_secs(5);
+    while !condition(&pool.state.lock().expect("pool")) {
+        assert!(Instant::now() < deadline, "pool state deadline");
+        std::thread::yield_now();
+    }
+}
+
+#[test]
+fn a_neighbor_leaves_a_worker_free_and_is_one_at_a_time() {
+    let pool = idle_pool(2);
+    let cancellation = Cancellation::default();
+    let neighbor = pool
+        .acquire_class(Operation::PreviewImage, &cancellation, true)
+        .expect("neighbor admitted while a worker stays free");
+    let cancelled = Cancellation::default();
+    cancelled.cancel();
+    assert!(
+        pool.acquire_class(Operation::PreviewImage, &cancelled, true)
+            .is_err(),
+        "only one neighbor runs at a time"
+    );
+    let current = pool
+        .acquire(Operation::PreviewImage, &cancellation)
+        .expect("an interactive request never waits behind the neighbor");
+    drop((neighbor, current));
+    let state = pool.state.lock().expect("pool");
+    assert_eq!((state.neighbor_running, state.neighbor_waiters), (0, 0));
+}
+
+#[test]
+fn a_single_worker_never_runs_neighbor_work() {
+    let pool = idle_pool(1);
+    let cancellation = Cancellation::default();
+    std::thread::scope(|scope| {
+        let (pool, cancellation) = (&pool, &cancellation);
+        let waiter = scope.spawn(move || {
+            pool.acquire_class(Operation::PreviewImage, cancellation, true)
+                .is_err()
+        });
+        wait_for_state(pool, |state| state.neighbor_waiters == 1);
+        std::thread::sleep(Duration::from_millis(100));
+        {
+            let state = pool.state.lock().expect("pool");
+            assert_eq!((state.neighbor_waiters, state.neighbor_running), (1, 0));
+        }
+        cancellation.cancel();
+        assert!(waiter.join().expect("waiter"), "cancelled while waiting");
+    });
+    assert_eq!(pool.state.lock().expect("pool").neighbor_waiters, 0);
+}
+
+#[test]
+fn a_neighbor_yields_to_an_interactive_waiter() {
+    let pool = idle_pool(3);
+    let cancellation = Cancellation::default();
+    let held: Vec<_> = (0..3)
+        .map(|_| {
+            pool.acquire(Operation::PreviewImage, &cancellation)
+                .expect("held lease")
+        })
+        .collect();
+    std::thread::scope(|scope| {
+        let (tx, rx) = std::sync::mpsc::channel();
+        for (label, neighbor) in [("neighbor", true), ("current", false)] {
+            let (tx, pool, cancellation) = (tx.clone(), &pool, &cancellation);
+            scope.spawn(move || {
+                if let Ok(lease) =
+                    pool.acquire_class(Operation::PreviewImage, cancellation, neighbor)
+                {
+                    tx.send(label).expect("receiver");
+                    std::thread::sleep(Duration::from_millis(50));
+                    drop(lease);
+                }
+            });
+            wait_for_state(pool, |state| {
+                if neighbor {
+                    state.neighbor_waiters == 1
+                } else {
+                    state.thumbnail_waiters == 1
+                }
+            });
+        }
+        let mut held = held;
+        drop(held.pop());
+        let first = rx.recv_timeout(Duration::from_secs(5)).expect("admission");
+        assert_eq!(
+            first, "current",
+            "the one free slot goes to the interactive waiter"
+        );
+        drop(held);
+        let second = rx.recv_timeout(Duration::from_secs(5)).expect("admission");
+        assert_eq!(second, "neighbor");
+    });
 }

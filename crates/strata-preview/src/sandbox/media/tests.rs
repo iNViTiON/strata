@@ -1,7 +1,24 @@
 // SPDX-License-Identifier: MIT
 
-use super::{fixtures::stream, *};
+use super::{
+    fixtures::{stream, stream_preload},
+    *,
+};
 use crate::{media::Frame, services::file_activity};
+
+// The worker budgets are process-wide, so tests that count them cannot overlap.
+static SERIAL: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
+fn serial() -> std::sync::MutexGuard<'static, ()> {
+    let guard = SERIAL
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner());
+    // Slots return when cancelled worker threads exit, shortly after a test ends.
+    wait_for(|| {
+        ACTIVE_WORKERS.load(Ordering::Acquire) == 0 && PRELOAD_WORKERS.load(Ordering::Acquire) == 0
+    });
+    guard
+}
 
 fn wait_for(cond: impl Fn() -> bool) {
     let dl = Instant::now() + Duration::from_secs(2);
@@ -33,6 +50,7 @@ fn spawn_cat(path: &std::path::Path, suffix: &str) -> super::super::Renderer {
 
 #[test]
 fn slots_backpressure_streams_and_fencing_are_bounded() {
+    let _serial = serial();
     let h = Header {
         width: 16,
         height: 16,
@@ -95,7 +113,17 @@ fn slots_backpressure_streams_and_fencing_are_bounded() {
     for suf in ["exit 1", "printf garbage"] {
         let mut ch = spawn_cat(rf.path(), suf);
         let (tx, rx) = mpsc::sync_channel(8);
-        assert!(consume(&mut ch, &s, 0, &Cancellation::default(), &tx).is_err());
+        assert!(
+            consume(
+                &mut ch,
+                &s,
+                0,
+                &Cancellation::default(),
+                &tx,
+                &AtomicBool::new(false)
+            )
+            .is_err()
+        );
         assert!(
             !rx.try_iter()
                 .any(|e| matches!(e, Event::Packet(Packet::End(_))))
@@ -175,4 +203,75 @@ fn slots_backpressure_streams_and_fencing_are_bounded() {
         .err();
         assert_eq!(err.as_deref(), Some(file_activity::HELD_FOR_OPERATION));
     }
+}
+
+fn long_header() -> Header {
+    Header {
+        width: 16,
+        height: 16,
+        audio: true,
+        duration_us: 60_000_000,
+        start_tick: 0,
+        fps: 30,
+        native_fps: 30,
+        raw_video: false,
+    }
+}
+
+#[test]
+fn preload_workers_have_their_own_bounded_budget() {
+    let _serial = serial();
+    let preloads: Vec<_> = (0..MAX_PRELOAD_WORKERS)
+        .map(|_| stream_preload(long_header()).expect("preload worker"))
+        .collect();
+    assert!(stream_preload(long_header()).is_err());
+    assert!(!Session::preload_available());
+    let players: Vec<_> = (0..MAX_WORKERS)
+        .map(|_| stream(long_header()).expect("interactive worker despite full preload budget"))
+        .collect();
+    assert!(stream(long_header()).is_err());
+    assert_eq!(ACTIVE_WORKERS.load(Ordering::Acquire), MAX_WORKERS);
+    assert_eq!(PRELOAD_WORKERS.load(Ordering::Acquire), MAX_PRELOAD_WORKERS);
+    drop((preloads, players));
+    wait_for(|| {
+        ACTIVE_WORKERS.load(Ordering::Acquire) == 0 && PRELOAD_WORKERS.load(Ordering::Acquire) == 0
+    });
+    assert!(Session::preload_available());
+}
+
+#[test]
+fn promotion_needs_a_free_interactive_slot_and_frees_the_preload_slot() {
+    let _serial = serial();
+    let parked = stream_preload(long_header()).expect("preload worker");
+    let other = stream_preload(long_header()).expect("second preload worker");
+    let mut players: Vec<_> = (0..MAX_WORKERS)
+        .map(|_| stream(long_header()).expect("interactive worker"))
+        .collect();
+    assert!(!parked.promote(), "promotion must not exceed four players");
+    assert_eq!(PRELOAD_WORKERS.load(Ordering::Acquire), 2);
+    drop(players.pop());
+    // The freed slot returns once the cancelled worker thread has exited.
+    wait_for(|| parked.promote());
+    assert!(parked.promote(), "promotion is idempotent");
+    assert_eq!(PRELOAD_WORKERS.load(Ordering::Acquire), 1);
+    assert_eq!(ACTIVE_WORKERS.load(Ordering::Acquire), MAX_WORKERS);
+    drop((parked, other));
+    wait_for(|| {
+        PRELOAD_WORKERS.load(Ordering::Acquire) == 0
+            && ACTIVE_WORKERS.load(Ordering::Acquire) == MAX_WORKERS - 1
+    });
+    drop(players);
+}
+
+#[test]
+fn a_parked_worker_blocks_on_backpressure_and_stops_when_dropped() {
+    let _serial = serial();
+    let parked = stream_preload(long_header()).expect("preload worker");
+    thread::sleep(Duration::from_millis(120));
+    assert!(!parked.finished(), "parked decoding must stop at the queue");
+    assert!(parked.receiver.try_iter().count() <= QUEUED_PACKETS);
+    parked.cancel();
+    wait_for(|| parked.finished());
+    drop(parked);
+    wait_for(|| PRELOAD_WORKERS.load(Ordering::Acquire) == 0);
 }
