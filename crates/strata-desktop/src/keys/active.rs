@@ -12,6 +12,10 @@ pub trait Active {
     fn tenxer_mode(&self) -> bool;
     /// Whether plain printable keys go to type-to-search: the setting is on and 10xer is off.
     fn type_to_search_active(&self) -> bool;
+    /// Whether plain printable keys start a jump to a name: the typing mode says so, type-to-search is off and 10xer is off.
+    fn jump_to_name_active(&self) -> bool {
+        false
+    }
     /// The tables with the saved overrides applied.
     fn keymap(&self) -> Rc<Keymap>;
 }

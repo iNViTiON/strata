@@ -60,6 +60,7 @@ mod footer;
 mod hyprland;
 mod icons;
 mod interface_font;
+mod jump_to_name;
 mod leftovers;
 mod list;
 mod location;
@@ -129,6 +130,7 @@ slots::parts! {
     appearance: appearance::Appearance,
     pointer: pointer::Pointer,
     filter: filter::Filter,
+    jump_to_name: jump_to_name::JumpToName,
     palette: palette::Palette,
     palette_menu: palette::menu::PaletteMenu,
     sort: sort::Sort,

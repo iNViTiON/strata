@@ -41,9 +41,9 @@ a command. See [keyboard shortcuts](keyboard-shortcuts.md) for the full rules.
 **Ctrl+Shift+M** also works while a browser text field has focus; modal dialogs
 keep their own input handling.
 
-**Type to search**, **Keep arrows in file list**, and **Include subfolders**
-stay saved. While the mode is on they are unused, and those Settings rows show
-**Not used in 10xer mode.**
+**Type to search**, **Default typing mode**, **Keep arrows in file list**, and
+**Include subfolders** stay saved. While the mode is on they are unused, and
+those Settings rows show **Not used in 10xer mode.**
 **Mirror columns selection** stays in effect and drives the Columns cursor.
 
 Leaving the mode clears footer prompts (including typed credentials), chords,

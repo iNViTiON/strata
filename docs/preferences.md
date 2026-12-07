@@ -81,6 +81,7 @@ not from another control that might be midway through synchronization.
 | Remember view per folder | Off by default, so Columns, Icons or List applies to every folder and window. On, choosing a view saves it for that folder only, and a folder takes its own view when it is opened. Turning it off returns every window to the default view; saved views stay stored but unused. See [Per-folder view](#per-folder-view). |
 | Default view | Columns by default. The view for folders without their own; with **Remember view per folder** off, the view every window shows. Changing it applies live across windows. See [Per-folder view](#per-folder-view). |
 | Type-to-search, opening search results directly | Keyboard/search actions read the current manager value at dispatch. |
+| Default typing mode | Every browser window and the portal file chooser read the saved value, `typing_mode` (`vim_keys` by default, or `jump_to_name`), when their lists are built and at each key press, so it applies before Settings opens, live across windows, and to rebuilt views. It matters only while Type to search is off and 10xer mode is off: Settings disables the control while Type to search is on and shows the 10xer subtitle in 10xer mode. A change that disables jump mode ends any open jump. See [Typing in the file list](keyboard-navigation.md#typing-in-the-file-list). |
 | Global search exclusions | Each global-search invocation reads the current rules before indexing, including before Settings opens. Existing search snapshots keep their rules until reopened. Exclusion editors synchronize across windows. Pane filters, 10xer path search, folder-history search, and destination pickers retain their explicit browsing scope and ignore these rules. |
 | Search time limit, search entry limit | Global search, pane filters, 10xer path search, and folder pickers read the current limits when they start a query, including before Settings opens. A changed limit restarts the next query's index walk; an open result snapshot keeps its limits until it requeries. See [Search limits](#search-limits). |
 | 10xer mode | Interactive browsers and the portal file chooser bind pane Close/filter/refresh/sort chrome and the Yazi-style keymap at construction, including lazily rebuilt views. Window Search hides in interactive browsers. Window Close, chooser Accept/Cancel, and List column headings stay. Unclaimed letter commands return focus from non-text window chrome to the listing; text fields, menus, and previews retain their own input. Off by default; toggle with `Ctrl+Shift+M` or Settings → General → Browsing. Enabling shows a brief non-interactive splash that respects Reduce motion; reopening an already-enabled window does not replay it. |
@@ -649,8 +650,8 @@ choice again. Initial preference binding applies chrome without
 transition teardown or a file-list focus grab at disabled startup.
 Context-menu shortcut hints and the F1 / `~` reference list the currently
 active map (including the kept Ctrl/F-key conventions). **Type to search**,
-**Keep arrows in file list**, and **Include subfolders** stay saved and
-editable; while the mode is on they are unused and those rows show the subtitle
+**Default typing mode**, **Keep arrows in file list**, and **Include subfolders**
+stay saved and editable; while the mode is on they are unused and those rows show the subtitle
 **Not used in 10xer mode.**
 **Mirror columns selection** and **Single-click previews** keep applying, so in
 Columns the cursor opens the folder or preview under it. **i** opens the next
