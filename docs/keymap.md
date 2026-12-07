@@ -21,6 +21,7 @@ These keys stay fixed:
 - the letters **a–z** after the two bookmark chords, which name the bookmark
   rather than bind an action and follow their chord's trigger;
 - **Backspace**, which goes to the parent folder and deletes text;
+- **/**, **Ctrl+N**, **Ctrl+P**, **Backspace** and **Esc** while [jumping to a name](keyboard-navigation.md#typing-in-the-file-list): **/** starts the jump, and the others edit it, step through its matches, or end it;
 - the selection-extension keys in file lists: **Ctrl+Space** toggles the
   selection, and Shift with an arrow, Home, End, Page Up or Page Down extends it;
 - **Space** where it selects in the 10xer file list or plays media, and Home,

@@ -1658,5 +1658,11 @@
   "Create section": "Создать раздел",
   "A section with that name already exists": "Раздел с таким именем уже существует",
   "Move a pinned folder into the section from its context menu, or drop a folder under the heading.": "Переместите закреплённую папку в раздел через её контекстное меню или перетащите папку под заголовок.",
-  "sidebar_section.pinned": "Закреплённые"
+  "sidebar_section.pinned": "Закреплённые",
+  "Default typing mode": "Режим ввода по умолчанию",
+  "Vim keys": "Клавиши Vim",
+  "Jump to name": "Переход по имени",
+  "What letters do while Type to search is off. Vim keys keep h, j, k and l as arrows and start jumping with /; Jump to name jumps to the file whose name starts with what you type.": "Что делают буквы, пока выключен «Поиск при вводе». В режиме «Клавиши Vim» h, j, k и l остаются стрелками, а переход начинается по /; «Переход по имени» выделяет файл, имя которого начинается с введённых символов.",
+  "Type a name": "Введите имя",
+  "settings_keywords.typing-mode": "переход перейти имя префикс ввод vim клавиши hjkl буквы"
 }
