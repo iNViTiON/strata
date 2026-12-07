@@ -204,6 +204,16 @@ fn performance_section(ctx: PageCtx<'_>, menu_layer: &mut Vec<El>) -> Option<El>
             ),
             workers_field().build(app, &app.look),
         ),
+        switch_row(
+            ctx,
+            RowSpec::new(
+                "preload-previews",
+                "Preload neighbor previews",
+                "Prepare the files above and below the selection in the background. Each neighboring video stays decoded and paused, using roughly 100–300 MiB (more for 4K). Uses extra CPU and battery.",
+            ),
+            prefs.preload_neighbor_previews,
+            |app, on, _| shell::saved(app).change(|s| s.preload_neighbor_previews = on),
+        ),
     ];
     if ctx.search.shows_row(app, "video") {
         rows.extend(video_preview_rows(ctx, menu_layer));
