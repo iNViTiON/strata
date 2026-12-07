@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 
 use super::{png_size, run_helper};
+use crate::sandbox_helper::media_preview_size;
 use crate::{
     sandbox::{EXPANDED_IMAGE_EDGE, PdfRenderSize, browser::wire::Operation},
     sandbox_helper::{browser_render, document_media, pdf::pdf_render_request},
@@ -68,4 +69,41 @@ fn expanded_image_previews_keep_far_more_pixels_than_the_drawer() {
         Some((400, 300)),
         "a small image keeps its native size"
     );
+}
+
+#[test]
+fn a_media_size_argument_keeps_the_expanded_ceiling_and_scaling() {
+    let drawer = media_preview_size("2600x1600").expect("drawer size");
+    assert_eq!(
+        (drawer.width, drawer.height, drawer.expanded),
+        (1280, 1280, false)
+    );
+
+    let expanded = media_preview_size("2600x1600:e@60").expect("expanded size");
+    assert_eq!(
+        (expanded.width, expanded.height, expanded.expanded),
+        (2600, 1600, true)
+    );
+    assert_eq!(expanded.max_fps, 60);
+    assert_eq!(
+        media_preview_size("2600x1600:e@30")
+            .expect("slow screen")
+            .max_fps,
+        30
+    );
+    assert_eq!(
+        media_preview_size("2600x1600:e").expect("rateless").max_fps,
+        30
+    );
+    assert_eq!(
+        media_preview_size("2600x1600:e@144")
+            .expect("fast screen")
+            .max_fps,
+        60
+    );
+    assert!(media_preview_size("2600x1600:e@fast").is_err());
+    assert!(media_preview_size("2600x1600:ex").is_err());
+
+    assert_eq!(media_preview_size("0").expect("legacy size").width, 1280);
+    assert!(media_preview_size("wide:e").is_err());
 }

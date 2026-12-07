@@ -72,7 +72,7 @@ fn media_runtime_overrides_decode_without_prlimit_or_nice_on_path() {
 
     let base_nice = rustix::process::getpriority_process(None).expect("nice");
     for (op, val, magic, bg) in [
-        ("preview-media", "64x48", b"STRRAW01", false),
+        ("preview-media", "64x48", b"STRRAW02", false),
         ("audio-peaks", "0", b"STRPEAK1", true),
         ("audio-cover", "64", b"\x89PNG\r\n\x1a\n", false),
     ] {

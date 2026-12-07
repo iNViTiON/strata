@@ -275,6 +275,8 @@ fn make_stream(
         audio,
         duration_us,
         start_tick,
+        fps: 30,
+        native_fps: 30,
         raw_video: false,
     })
 }

@@ -210,7 +210,10 @@ pub(super) struct Stream {
     audio: Option<AudioOutput>,
     history: Option<PcmHistory>,
     pending_audio: VecDeque<Vec<u8>>,
-    audio_chunks: u32,
+    /// The sample, at 48 kHz, of the media timeline the current audio started at.
+    audio_origin_samples: u64,
+    /// Samples handed to the audio path since that origin, kept across a change of decoder.
+    audio_queued_samples: u64,
     audio_base_us: u64,
     /// Highest `heard_duration` (microseconds) observed in the current audio generation.
     audio_heard_us: u64,
@@ -272,7 +275,8 @@ impl Stream {
             audio: None,
             history: None,
             pending_audio: VecDeque::new(),
-            audio_chunks: 0,
+            audio_origin_samples: 0,
+            audio_queued_samples: 0,
             audio_base_us: 0,
             audio_heard_us: 0,
             audio_anchored: false,
@@ -590,7 +594,8 @@ impl Stream {
         self.frames.clear();
         self.pending_audio.clear();
         self.clear_history();
-        self.audio_chunks = 0;
+        self.audio_origin_samples = media::samples_at(tick, media::FPS);
+        self.audio_queued_samples = 0;
         self.audio_eos_pending = false;
         self.held_room = 0;
         self.first_frame = false;
@@ -875,8 +880,9 @@ impl Stream {
     }
 
     fn ensure_audio(&mut self, header: Header) {
-        self.audio_base_us = media::timestamp(header.start_tick);
-        self.audio_chunks = 0;
+        self.audio_origin_samples = media::samples_at(header.start_tick, header.fps);
+        self.audio_base_us = media::samples_to_us(self.audio_origin_samples);
+        self.audio_queued_samples = 0;
         self.audio_heard_us = 0;
         self.audio_anchored = false;
         self.audio_stuck_since = None;
@@ -984,12 +990,10 @@ impl Stream {
         if self.audio.is_none() || samples.is_empty() {
             return;
         }
-        for block in samples.chunks(media::AUDIO_BYTES) {
-            let chunk = self.audio_chunks;
-            let tick = header.start_tick.saturating_add(chunk);
-            let samples_left = header.duration_us.saturating_sub(media::timestamp(tick))
-                * media::SAMPLE_RATE
-                / 1_000_000;
+        let duration_samples = header.duration_us * media::SAMPLE_RATE / 1_000_000;
+        for block in samples.chunks(header.audio_bytes()) {
+            let position = self.audio_origin_samples + self.audio_queued_samples;
+            let samples_left = duration_samples.saturating_sub(position);
             let max_frames = samples_left.min(block.len() as u64 / 4) as usize;
             let trimmed = &block[..max_frames * 4];
             if !trimmed.is_empty() {
@@ -998,7 +1002,7 @@ impl Stream {
                 }
                 self.push_or_pend_audio(trimmed);
             }
-            self.audio_chunks = chunk + 1;
+            self.audio_queued_samples += block.len() as u64 / 4;
         }
     }
 
@@ -1072,7 +1076,7 @@ impl Stream {
             !matches!(
                 audio.state(),
                 AudioOutputState::Draining | AudioOutputState::Ended
-            ) && audio.free_bytes() >= media::AUDIO_BYTES
+            ) && audio.free_bytes() >= self.header.map_or(0, Header::audio_bytes)
         })
     }
 
@@ -1088,12 +1092,17 @@ impl Stream {
         while self
             .frames
             .front()
-            .is_some_and(|frame| media::timestamp(frame.tick) <= self.position_us)
+            .is_some_and(|frame| self.frame_us(frame.tick) <= self.position_us)
         {
             due = self.frames.pop_front();
             self.held_room += 1;
         }
         due.and_then(|frame| self.show(frame))
+    }
+
+    /// Where a frame of the current decoder falls on the media timeline.
+    fn frame_us(&self, tick: u32) -> u64 {
+        media::timestamp_at(tick, self.header.map_or(media::FPS, |header| header.fps))
     }
 
     fn give_room(&self) {
