@@ -170,6 +170,12 @@ impl Loader {
         self.provider.clone()
     }
 
+    pub(super) fn next_id(&mut self) -> PreviewRequestId {
+        let id = PreviewRequestId(self.next_request);
+        self.next_request = id.0.saturating_add(1);
+        id
+    }
+
     #[cfg(test)]
     pub(super) fn set_provider(&mut self, provider: Rc<dyn PreviewProvider>) {
         self.provider = provider;
@@ -389,8 +395,7 @@ fn start_request_with_options(
         app.preview.outgoing_audio_art = None;
         return;
     }
-    let request_id = PreviewRequestId(app.preview.loader.next_request);
-    app.preview.loader.next_request = app.preview.loader.next_request.saturating_add(1);
+    let request_id = app.preview.loader.next_id();
     app.preview.loader.current_request = Some(request_id);
     app.preview.loader.skip_plugins_for_request = skip_plugins;
     if focus_archive {
@@ -594,7 +599,12 @@ pub(super) fn on_event(
             if !defers_secondary_load(&loaded.content) {
                 app.preview.loader.reset_held_retry();
             }
+            let media = matches!(loaded.content, PreviewContent::SandboxedMedia { .. });
             render_ready(app, loaded, tx);
+            // Neighbors wait for a playing video's first frame instead.
+            if !media {
+                app.preview.preload.schedule();
+            }
             super::wake_if_focus_handoff(app, tx);
             true
         }
@@ -612,6 +622,7 @@ pub(super) fn on_event(
             app.preview.loader.active_load = None;
             app.preview.loader.current_request = None;
             render_failed(app, (expected, &entry), &message, tx);
+            app.preview.preload.schedule();
             super::wake_if_focus_handoff(app, tx);
             true
         }
