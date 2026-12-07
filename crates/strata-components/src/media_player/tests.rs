@@ -160,6 +160,7 @@ struct Host {
     drags: DragLog,
     handed_off: Vec<Option<Duration>>,
     decode_sizes: Vec<[u32; 2]>,
+    expanded_decodes: Vec<[u32; 2]>,
 }
 
 struct Rig(Runtime<Host>);
@@ -182,6 +183,7 @@ impl Rig {
             drags: Rc::default(),
             handed_off: Vec::new(),
             decode_sizes: Vec::new(),
+            expanded_decodes: Vec::new(),
         };
         let mut rt = Runtime::new(
             h,
@@ -227,6 +229,7 @@ impl Rig {
                 match i {
                     MediaIntent::HandOff { at } => h.handed_off.push(at),
                     MediaIntent::DecodeSize(sz) => h.decode_sizes.push(sz),
+                    MediaIntent::DecodeExpandedSize(sz) => h.expanded_decodes.push(sz),
                     _ => {}
                 }
                 h.clock.apply(&i);
@@ -485,6 +488,48 @@ fn seek_volume_cancel_ambient_fit_chapters_drag_promote_and_toggle_a11y() {
     r.0.set_viewport((1000.0, 1000.0), 1.0);
     r.f(4);
     assert!(r.0.state.decode_sizes.len() == 1 && r.0.state.decode_sizes[0][0] > init_dec[0] * 2);
+}
+
+#[test]
+fn an_expanded_player_decodes_past_the_drawers_limit_and_returns_to_it() {
+    let mut r = Rig::new();
+    r.0.set_viewport((360.0, 600.0), 1.0);
+    r.clip(MediaKind::Video, "hd.mp4");
+    r.f(2);
+    let init_dec = r.m().decode_size().unwrap();
+    r.m().set_frame(Some(init_dec));
+    r.redraw();
+    r.0.state.decode_sizes.clear();
+    r.0.state.expanded_decodes.clear();
+
+    r.m().set_expanded(true);
+    r.0.set_viewport((3000.0, 3000.0), 1.0);
+    r.f(4);
+    let asked = r.0.state.expanded_decodes.last().copied().unwrap();
+    assert!(asked[0].max(asked[1]) > time::MAX_DECODE_EDGE);
+    assert!(asked[0].max(asked[1]) <= time::MAX_EXPANDED_DECODE_EDGE);
+    assert!(r.0.state.decode_sizes.is_empty());
+
+    r.0.state.decode_sizes.clear();
+    r.m().set_expanded(false);
+    let back = r.m().drain_intents();
+    assert!(matches!(back.as_slice(), [MediaIntent::DecodeSize(size)]
+            if size[0].max(size[1]) <= time::MAX_DECODE_EDGE));
+}
+
+#[test]
+fn the_decode_request_keeps_its_proportions_within_the_drawers_limit() {
+    assert_eq!(time::decode_request([400.0, 300.0], 2.0, false), [800, 600]);
+    assert_eq!(
+        time::decode_request([4000.0, 300.0], 1.0, false)[0],
+        time::MAX_DECODE_EDGE
+    );
+    assert_eq!(
+        time::decode_request([4000.0, 300.0], 1.0, true)[0],
+        time::MAX_EXPANDED_DECODE_EDGE
+    );
+    assert_eq!(time::standard_decode([3840, 2160]), [1280, 720]);
+    assert_eq!(time::standard_decode([640, 360]), [640, 360]);
 }
 
 #[test]

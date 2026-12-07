@@ -19,5 +19,8 @@ pub enum MediaIntent {
         at: Option<Duration>,
     },
     StoryboardWanted,
+    /// Decode at this size in device pixels, within the drawer's limit.
     DecodeSize([u32; 2]),
+    /// Decode at this size in device pixels, up to the expanded preview's limit.
+    DecodeExpandedSize([u32; 2]),
 }
