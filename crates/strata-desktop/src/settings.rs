@@ -304,6 +304,8 @@ pub struct Preferences {
     pub expanded_preview_style: ExpandedPreviewStyle,
     #[serde(default = "default_enabled")]
     pub expanded_preview_shift_controls: bool,
+    #[serde(default)]
+    pub preload_neighbor_previews: bool,
     #[serde(default = "crate::sandbox::browser::default_worker_limit")]
     pub thumbnail_workers: usize,
     #[serde(default = "default_enabled")]
