@@ -30,6 +30,8 @@ use crate::{
     test_support::PATIENCE,
 };
 
+mod handover;
+
 const MODULE: &str = "preview::media::stream::tests";
 
 #[derive(Clone, Copy)]
