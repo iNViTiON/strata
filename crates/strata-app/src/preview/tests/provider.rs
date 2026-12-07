@@ -32,6 +32,7 @@ struct AskedPdfText {
 #[derive(Default)]
 struct RecordedInner {
     requests: Vec<Asked>,
+    preloads: Vec<Asked>,
     supports_pdf_text: bool,
     pdf_texts: Vec<AskedPdfText>,
     evicted: Vec<PathBuf>,
@@ -51,6 +52,17 @@ impl PreviewProvider for Recorded {
     fn load(&self, request: PreviewRequest, emit: Rc<dyn Fn(PreviewEvent)>) -> LoadHandle {
         let (answered, dropped_unanswered, handle) = make_flags();
         self.0.borrow_mut().requests.push(Asked {
+            request,
+            emit,
+            answered,
+            dropped_unanswered,
+        });
+        handle
+    }
+
+    fn preload(&self, request: PreviewRequest, emit: Rc<dyn Fn(PreviewEvent)>) -> LoadHandle {
+        let (answered, dropped_unanswered, handle) = make_flags();
+        self.0.borrow_mut().preloads.push(Asked {
             request,
             emit,
             answered,
@@ -101,6 +113,56 @@ impl Recorded {
     }
     pub(super) fn count(&self) -> usize {
         self.0.borrow().requests.len()
+    }
+    pub(super) fn preload_count(&self) -> usize {
+        self.0.borrow().preloads.len()
+    }
+    pub(super) fn preload_request(&self, i: usize) -> PreviewRequest {
+        self.0.borrow().preloads[i].request.clone()
+    }
+    pub(super) fn preload_dropped_unanswered(&self, i: usize) -> bool {
+        self.0.borrow().preloads[i].dropped_unanswered.get()
+    }
+    /// The index of the preload asked for the file called `name`, newest first.
+    pub(super) fn preload_of(&self, name: &str) -> Option<usize> {
+        self.0
+            .borrow()
+            .preloads
+            .iter()
+            .rposition(|asked| asked.request.entry.display_name == name)
+    }
+    pub(super) fn fail_preload(&self, i: usize, message: &str) {
+        let (emit, event) = {
+            let inner = self.0.borrow();
+            let asked = &inner.preloads[i];
+            asked.answered.set(true);
+            (
+                asked.emit.clone(),
+                PreviewEvent::Failed {
+                    request_id: asked.request.id,
+                    entry: asked.request.entry.clone(),
+                    message: message.to_owned(),
+                },
+            )
+        };
+        emit(event);
+    }
+    pub(super) fn answer_preload(&self, i: usize, content_type: &str, content: PreviewContent) {
+        let (emit, event) = {
+            let inner = self.0.borrow();
+            let asked = &inner.preloads[i];
+            asked.answered.set(true);
+            (
+                asked.emit.clone(),
+                PreviewEvent::Ready(Preview {
+                    request_id: asked.request.id,
+                    entry: asked.request.entry.clone(),
+                    content_type: content_type.to_owned(),
+                    content,
+                }),
+            )
+        };
+        emit(event);
     }
     pub(super) fn request(&self, i: usize) -> PreviewRequest {
         self.0.borrow().requests[i].request.clone()
