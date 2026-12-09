@@ -181,7 +181,7 @@ fn refresh(app: &mut App) -> bool {
         keymap: shell::live_keys(app).keymap(),
         mode: mode(app),
         chooser: chooser_scope(app),
-        typing: shell::preferences(app).type_to_search,
+        typing: shell::preferences(app).types_letters(),
         tenxer: shell::preferences(app).tenxer_mode,
         locale: rust_i18n::locale().to_string(),
     };

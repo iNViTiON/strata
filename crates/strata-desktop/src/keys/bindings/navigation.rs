@@ -56,6 +56,11 @@ catalog! {
         EXTEND_PAGE_UP: Binding = Binding::shift(Key::Page_Up);
         EXTEND_PAGE_DOWN: Binding = Binding::shift(Key::Page_Down);
         SELECTION_TOGGLE: Binding = Binding::ctrl(Key::space);
+        /// Starts a jump to a name with an empty prefix while type-to-search is off.
+        JUMP_START: Binding = Binding::plain(Key::slash);
+        /// Steps through the names a typed prefix matches while jumping to a name.
+        NEXT_NAME: Binding = Binding::ctrl(Key::n);
+        PREVIOUS_NAME: Binding = Binding::ctrl(Key::p);
     }
     tenxer_only {
         SPACE: Binding = Binding::plain(Key::space);

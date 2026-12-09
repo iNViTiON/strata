@@ -1625,5 +1625,11 @@
   "The terminal emulator for opening folders and running commands.": "The terminal emulator for opening folders and running commands.",
   "The command line to start the terminal, including any arguments.": "The command line to start the terminal, including any arguments.",
   "e.g. st -f mono": "e.g. st -f mono",
-  "settings_keywords.terminal": "terminal emulator console shell command prompt custom auto detect"
+  "settings_keywords.terminal": "terminal emulator console shell command prompt custom auto detect",
+  "Default typing mode": "Default typing mode",
+  "Vim keys": "Vim keys",
+  "Jump to name": "Jump to name",
+  "What letters do while Type to search is off. Vim keys keep h, j, k and l as arrows and start jumping with /; Jump to name jumps to the file whose name starts with what you type.": "What letters do while Type to search is off. Vim keys keep h, j, k and l as arrows and start jumping with /; Jump to name jumps to the file whose name starts with what you type.",
+  "Type a name": "Type a name",
+  "settings_keywords.typing-mode": "jump name type-ahead vim keys hjkl letters prefix"
 }

@@ -1625,5 +1625,11 @@
   "The terminal emulator for opening folders and running commands.": "L’emulatore di terminale per aprire cartelle ed eseguire comandi.",
   "The command line to start the terminal, including any arguments.": "La riga di comando per avviare il terminale, inclusi gli argomenti.",
   "e.g. st -f mono": "ad es. st -f mono",
-  "settings_keywords.terminal": "terminale emulatore console shell comando prompt personalizzato automatico rilevamento"
+  "settings_keywords.terminal": "terminale emulatore console shell comando prompt personalizzato automatico rilevamento",
+  "Default typing mode": "Modalità di digitazione predefinita",
+  "Vim keys": "Tasti Vim",
+  "Jump to name": "Vai al nome",
+  "What letters do while Type to search is off. Vim keys keep h, j, k and l as arrows and start jumping with /; Jump to name jumps to the file whose name starts with what you type.": "Cosa fanno le lettere quando «Digita per cercare» è disattivato. «Tasti Vim» mantiene h, j, k e l come frecce e avvia il salto con /; «Vai al nome» passa al file il cui nome inizia con ciò che digiti.",
+  "Type a name": "Digita un nome",
+  "settings_keywords.typing-mode": "salto saltare vai nome prefisso digitazione vim tasti hjkl lettere"
 }

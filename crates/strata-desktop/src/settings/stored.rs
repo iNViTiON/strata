@@ -116,6 +116,16 @@ pub fn configured_hardware_acceleration(
 }
 
 impl Preferences {
+    /// Whether plain printable keys start a jump to a name: Type to search and 10xer mode are off, and the typing mode says so.
+    pub fn jumps_by_letters(&self) -> bool {
+        !self.tenxer_mode && !self.type_to_search && self.typing_mode == TypingMode::JumpToName
+    }
+
+    /// Whether plain printable keys type, into the filter or a jump, rather than act as shortcuts.
+    pub fn types_letters(&self) -> bool {
+        !self.tenxer_mode && (self.type_to_search || self.typing_mode == TypingMode::JumpToName)
+    }
+
     /// Brings loaded values back within the ranges and column sets the interface accepts.
     pub fn normalize_loaded(&mut self) {
         self.preview_volume = normalized_volume(self.preview_volume);

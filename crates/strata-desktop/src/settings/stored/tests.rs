@@ -3,6 +3,7 @@
 use std::path::{Path, PathBuf};
 
 use super::{Preferences, SEND_TO_RECENT_DESTINATIONS_LIMIT, is_valid_send_to_relative_path};
+use crate::settings::{TypingMode, parse_preferences};
 
 #[test]
 fn send_to_path_validation_and_recent_destinations() {
@@ -57,4 +58,49 @@ fn send_to_path_validation_and_recent_destinations() {
             PathBuf::from("C")
         ]
     );
+}
+
+#[test]
+fn the_typing_mode_round_trips_salvages_and_decides_what_letters_do() {
+    let load = |extra: &str| {
+        parse_preferences(&format!(
+            "mode = \"theme\"\ntheme = \"tokyo-night\"\n{extra}"
+        ))
+        .expect("preferences")
+    };
+    assert_eq!(load("").typing_mode, TypingMode::VimKeys);
+    for (stored, mode) in [
+        ("vim_keys", TypingMode::VimKeys),
+        ("jump_to_name", TypingMode::JumpToName),
+    ] {
+        let loaded = load(&format!("typing_mode = \"{stored}\"\n"));
+        assert_eq!(loaded.typing_mode, mode);
+        let saved = toml::to_string(&loaded).expect("serialized");
+        assert!(saved.contains(&format!("typing_mode = \"{stored}\"")));
+    }
+    assert_eq!(
+        load("typing_mode = \"emacs\"\ntype_to_search = false\n").typing_mode,
+        TypingMode::VimKeys
+    );
+
+    for (type_to_search, tenxer, mode, jumps, types) in [
+        (true, false, TypingMode::JumpToName, false, true),
+        (true, false, TypingMode::VimKeys, false, true),
+        (false, false, TypingMode::JumpToName, true, true),
+        (false, false, TypingMode::VimKeys, false, false),
+        (false, true, TypingMode::JumpToName, false, false),
+        (true, true, TypingMode::VimKeys, false, false),
+    ] {
+        let preferences = Preferences {
+            type_to_search,
+            tenxer_mode: tenxer,
+            typing_mode: mode,
+            ..Preferences::default()
+        };
+        assert_eq!(
+            (preferences.jumps_by_letters(), preferences.types_letters()),
+            (jumps, types),
+            "{type_to_search} {tenxer} {mode:?}"
+        );
+    }
 }

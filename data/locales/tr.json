@@ -1625,5 +1625,11 @@
   "The terminal emulator for opening folders and running commands.": "Klasör açmak ve komut çalıştırmak için kullanılacak uçbirim öykünücüsünü belirler.",
   "The command line to start the terminal, including any arguments.": "Uçbirimi başlatacak komut satırını argümanlarıyla birlikte belirler.",
   "e.g. st -f mono": "ör. st -f mono",
-  "settings_keywords.terminal": "uçbirim terminal öykünücü emülatör konsol kabuk komut istemi özel otomatik algıla"
+  "settings_keywords.terminal": "uçbirim terminal öykünücü emülatör konsol kabuk komut istemi özel otomatik algıla",
+  "Default typing mode": "Varsayılan yazma modu",
+  "Vim keys": "Vim tuşları",
+  "Jump to name": "Ada atla",
+  "What letters do while Type to search is off. Vim keys keep h, j, k and l as arrows and start jumping with /; Jump to name jumps to the file whose name starts with what you type.": "\"Yazarak arama\" kapalıyken harflerin ne yaptığını belirler. \"Vim tuşları\" h, j, k ve l tuşlarını ok olarak korur ve atlamayı / ile başlatır; \"Ada atla\" ise adı yazdığınızla başlayan dosyaya atlar.",
+  "Type a name": "Bir ad yazın",
+  "settings_keywords.typing-mode": "atla atlama ad önek başlangıç yazma yazı vim tuşlar hjkl harfler"
 }

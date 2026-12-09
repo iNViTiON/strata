@@ -1625,5 +1625,11 @@
   "The terminal emulator for opening folders and running commands.": "フォルダーを開いたりコマンドを実行したりするターミナルエミュレーター。",
   "The command line to start the terminal, including any arguments.": "引数を含む、ターミナルを起動するコマンドライン。",
   "e.g. st -f mono": "例: st -f mono",
-  "settings_keywords.terminal": "ターミナル エミュレーター コンソール シェル コマンド プロンプト カスタム 自動 検出"
+  "settings_keywords.terminal": "ターミナル エミュレーター コンソール シェル コマンド プロンプト カスタム 自動 検出",
+  "Default typing mode": "デフォルトの入力モード",
+  "Vim keys": "Vim キー",
+  "Jump to name": "名前へジャンプ",
+  "What letters do while Type to search is off. Vim keys keep h, j, k and l as arrows and start jumping with /; Jump to name jumps to the file whose name starts with what you type.": "「入力して検索」がオフのときに文字キーが行う動作です。「Vim キー」では h、j、k、l が矢印キーのままで、/ でジャンプを開始します。「名前へジャンプ」では、入力した文字で名前が始まるファイルへジャンプします。",
+  "Type a name": "名前を入力",
+  "settings_keywords.typing-mode": "ジャンプ 名前 先頭一致 プレフィックス vim キー hjkl 文字 入力"
 }

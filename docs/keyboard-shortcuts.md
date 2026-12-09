@@ -7,7 +7,7 @@ What individual keys do is documented with each feature, for example in
 [keyboard navigation](keyboard-navigation.md) and [10xer mode](10xer-mode.md).
 How users rebind keys, in **Settings → Keyboard** or `settings.toml`, is in
 [Keymap](keymap.md). **Copy path** (`y` in the default map when type-to-search is
-off, `c c` in 10xer mode) copies literal local paths for pasting into a file
+off and the typing mode is Vim keys, `c c` in 10xer mode) copies literal local paths for pasting into a file
 dialog, not shell-escaped arguments.
 
 ## How a key press becomes a shortcut
@@ -246,7 +246,8 @@ changes the entry, the first alternate shows all of it and the others nothing,
 so a row never hides a key the user added. It does not match presses.
 Backspace and generic keys that many surfaces read for their own job (Space,
 and Home, End and the page keys outside the file listing) stay fixed `Binding`
-constants.
+constants. So do the jump-to-name keys: `JUMP_START` (**/**), `NEXT_NAME` and `PREVIOUS_NAME`
+(**Ctrl+N**, **Ctrl+P**), which the file list's keyboard machine reads while a jump is open.
 
 A command one map ships no key for usually has no stage there either. The
 window's direct stage (`Stage::DirectCommands` in `crates/strata-app/src/commands.rs`,

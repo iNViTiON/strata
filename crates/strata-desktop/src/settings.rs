@@ -131,6 +131,17 @@ pub enum FileIconColors {
     Theme,
 }
 
+/// What plain letters do in the file list while Type to search and 10xer mode are both off.
+#[derive(Clone, Copy, Debug, Default, Deserialize, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum TypingMode {
+    /// `h j k l` stay arrows, and `/` starts a jump to a name.
+    #[default]
+    VimKeys,
+    /// Any plain printable key but Space starts a jump to a name.
+    JumpToName,
+}
+
 #[derive(Clone, Copy, Debug, Default, Deserialize, Serialize, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
 pub enum UnitSystem {
@@ -173,6 +184,8 @@ pub struct Preferences {
     pub search_entry_limit: u32,
     #[serde(default = "default_enabled")]
     pub type_to_search: bool,
+    #[serde(default)]
+    pub typing_mode: TypingMode,
     #[serde(default)]
     pub arrow_navigation_scoped: bool,
     #[serde(default)]

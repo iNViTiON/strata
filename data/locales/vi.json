@@ -1625,5 +1625,11 @@
   "The terminal emulator for opening folders and running commands.": "Trình giả lập terminal dùng để mở thư mục và chạy lệnh.",
   "The command line to start the terminal, including any arguments.": "Dòng lệnh để khởi động terminal, bao gồm mọi đối số.",
   "e.g. st -f mono": "ví dụ: st -f mono",
-  "settings_keywords.terminal": "terminal trình giả lập console shell lệnh dấu nhắc tự chọn tự động phát hiện"
+  "settings_keywords.terminal": "terminal trình giả lập console shell lệnh dấu nhắc tự chọn tự động phát hiện",
+  "Default typing mode": "Chế độ nhập mặc định",
+  "Vim keys": "Phím Vim",
+  "Jump to name": "Nhảy đến tên",
+  "What letters do while Type to search is off. Vim keys keep h, j, k and l as arrows and start jumping with /; Jump to name jumps to the file whose name starts with what you type.": "Việc các chữ cái làm khi tắt “Nhập để tìm kiếm”. “Phím Vim” giữ h, j, k và l làm phím mũi tên và bắt đầu nhảy bằng /; “Nhảy đến tên” nhảy tới tệp có tên bắt đầu bằng những gì bạn nhập.",
+  "Type a name": "Nhập một tên",
+  "settings_keywords.typing-mode": "nhảy tên tiền tố nhập vim phím hjkl chữ cái"
 }

@@ -10,7 +10,7 @@ use strata_core::{
     model::{SortDirection, SortKey},
 };
 use strata_desktop::settings::{
-    Preferences, SEARCH_ENTRY_LIMIT_CHOICES, SEARCH_TIME_LIMIT_CHOICES, UnitSystem,
+    Preferences, SEARCH_ENTRY_LIMIT_CHOICES, SEARCH_TIME_LIMIT_CHOICES, TypingMode, UnitSystem,
     sort_preferences,
 };
 use strata_kit::{icons::IconName, look::Look};
@@ -478,6 +478,7 @@ fn search_section(ctx: PageCtx<'_>, menu_layer: &mut Vec<El>) -> Option<El> {
                 shell::live_keys(app);
             },
         ),
+        typing_mode_row(ctx, menu_layer),
         pref_switch(
             ctx,
             RowSpec::new("subfolders", "Include subfolders", sub_desc).indented(),
@@ -497,6 +498,52 @@ fn search_section(ctx: PageCtx<'_>, menu_layer: &mut Vec<El>) -> Option<El> {
     ];
     rows.extend(search_limit_rows(ctx, menu_layer));
     group_card(&app.look, rows)
+}
+
+const TYPING_MODES: [(&str, TypingMode); 2] = [
+    ("Vim keys", TypingMode::VimKeys),
+    ("Jump to name", TypingMode::JumpToName),
+];
+
+fn typing_mode_row(ctx: PageCtx<'_>, menu_layer: &mut Vec<El>) -> Option<El> {
+    let prefs = shell::preferences(ctx.app);
+    let unused = prefs.tenxer_mode || prefs.type_to_search;
+    let description = if prefs.tenxer_mode {
+        TENXER_UNUSED
+    } else {
+        "What letters do while Type to search is off. Vim keys keep h, j, k and l as arrows and start jumping with /; Jump to name jumps to the file whose name starts with what you type."
+    };
+    let current = TYPING_MODES
+        .iter()
+        .find_map(|&(label, mode)| (mode == prefs.typing_mode).then(|| tr(label)))
+        .unwrap_or_default();
+    let options = TYPING_MODES
+        .iter()
+        .map(|&(label, mode)| {
+            ChoiceOption::new(tr(label), prefs.typing_mode == mode, move |app, _| {
+                shell::saved(app).change(|s| s.typing_mode = mode);
+                shell::live_keys(app);
+            })
+        })
+        .collect();
+    let menu = choice_menu(
+        ctx,
+        ChoiceSpec {
+            id: "typing-mode",
+            title: "Default typing mode",
+            current,
+            disabled: unused,
+            options,
+        },
+        menu_layer,
+    );
+    option_row(
+        ctx,
+        RowSpec::new("typing-mode", "Default typing mode", description)
+            .indented()
+            .disabled(unused),
+        menu,
+    )
 }
 
 fn search_limit_rows(ctx: PageCtx<'_>, menu_layer: &mut Vec<El>) -> Vec<Option<El>> {

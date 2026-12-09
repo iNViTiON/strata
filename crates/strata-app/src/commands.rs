@@ -187,6 +187,7 @@ impl<S> Action<S> {
 pub(crate) struct Live {
     tenxer: Cell<bool>,
     typing: Cell<bool>,
+    jumping: Cell<bool>,
     keymap: RefCell<Rc<Keymap>>,
     /// The saved overrides `keymap` was resolved from.
     resolved: RefCell<KeymapOverrides>,
@@ -211,6 +212,7 @@ impl Live {
         let live = Rc::new(Self {
             tenxer: Cell::new(false),
             typing: Cell::new(false),
+            jumping: Cell::new(false),
             keymap: RefCell::new(resolved),
             resolved: RefCell::new(settings.keymap.clone()),
             asked: Asked::default(),
@@ -232,6 +234,7 @@ impl Live {
         self.tenxer.set(settings.tenxer_mode);
         self.typing
             .set(settings.type_to_search && !settings.tenxer_mode);
+        self.jumping.set(settings.jumps_by_letters());
         if *self.resolved.borrow() != settings.keymap {
             self.keymap
                 .replace(Rc::new(resolve_keymap(&settings.keymap, None)));
@@ -247,6 +250,10 @@ impl Active for Live {
 
     fn type_to_search_active(&self) -> bool {
         self.typing.get()
+    }
+
+    fn jump_to_name_active(&self) -> bool {
+        self.jumping.get()
     }
 
     fn keymap(&self) -> Rc<Keymap> {
@@ -391,7 +398,10 @@ fn walk(app: &mut App, offer: &Offer<'_>, tx: &mut Tx) -> Outcome {
 
 pub(crate) fn read(app: &App, event: &KeyEvent, at: &Situation, tx: &Tx) -> KeyPress {
     let live = shell::live_keys(app);
-    let typing = at.typing() || live.type_to_search_active();
+    let typing = at.typing()
+        || live.type_to_search_active()
+        || live.jump_to_name_active()
+        || crate::jump_to_name::open(app);
     let press = press::read(event, press::Origin::of(tx));
     keys::rewrite(press, Context { typing })
 }

@@ -58,13 +58,14 @@ impl KeyController for Keyboard {
     }
 
     fn tick(&mut self, cx: &mut Ctx<'_>) -> Flow {
+        let now = cx.now;
         let before = cx.selection().cursor();
         let mut s = CtxSurface {
             cx: &mut *cx,
             defaults: &self.defaults,
             mode_sent: false,
         };
-        if !self.machine.tick(&mut s) {
+        if !self.machine.tick(now, &mut s) {
             return Flow::Pass;
         }
         if s.cx.selection().cursor() != before {
@@ -74,7 +75,7 @@ impl KeyController for Keyboard {
     }
 
     fn needs_tick(&self) -> bool {
-        self.machine.handle().pending()
+        self.machine.handle().pending() || self.machine.handle().jump_times_out()
     }
 
     fn pointer_seen(&mut self, input: &PointerInput) {
@@ -139,6 +140,8 @@ impl Surface for CtxSurface<'_, '_> {
             Outcome::NothingToSelect => Effect::Intent(Intent::Other(Rc::new(NothingToSelect))),
             Outcome::Rested => Effect::Intent(Intent::Other(Rc::new(Rested))),
             Outcome::Keyboard => return self.keyboard_mode(),
+            Outcome::Repaint => return self.cx.repaint(),
+            Outcome::WakeAfter(after) => Effect::WakeAfter(after),
         };
         self.cx.emit(effect);
     }
