@@ -255,7 +255,7 @@ fn desktop_entry_launch_metadata_url_validation_rollback_and_bounds() {
     let tag = "v0.11.2";
     let asset = super::super::update_check::archive_name("0.11.2");
     let url =
-        |t: &str, a: &str| format!("https://github.com/lgse/strata/releases/download/{t}/{a}");
+        |t: &str, a: &str| format!("https://github.com/iNViTiON/strata/releases/download/{t}/{a}");
     let req = |t: &str, a: &str, u: String| InstallRequest {
         tag: t.into(),
         asset_name: a.into(),
@@ -275,7 +275,7 @@ fn desktop_entry_launch_metadata_url_validation_rollback_and_bounds() {
         req(
             tag,
             &asset,
-            expected.replace("lgse/strata", "attacker/strata"),
+            expected.replace("iNViTiON/strata", "attacker/strata"),
         ),
         req(tag, &asset, expected.replace("https://", "http://")),
         req(tag, &asset, url("v0.11.1", &asset)),

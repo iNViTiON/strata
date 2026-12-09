@@ -348,7 +348,7 @@
   "Could not write the download: %{error}": "Không thể ghi tệp tải xuống: %{error}",
   "Could not write the symlink target “%{path}”: %{error}": "Không thể ghi vào đích của liên kết tượng trưng “%{path}”: %{error}",
   "Could not write udiskie configuration: %{error}": "Không thể ghi cấu hình udiskie: %{error}",
-  "Couldn't check for updates: %{value1} · <a href=\"https://github.com/lgse/strata/releases/latest\">View releases on GitHub</a>": "Không thể kiểm tra bản cập nhật: %{value1} · <a href=\"https://github.com/lgse/strata/releases/latest\">Xem các bản phát hành trên GitHub</a>",
+  "Couldn't check for updates: %{value1} · <a href=\"https://github.com/iNViTiON/strata/releases/latest\">View releases on GitHub</a>": "Không thể kiểm tra bản cập nhật: %{value1} · <a href=\"https://github.com/iNViTiON/strata/releases/latest\">Xem các bản phát hành trên GitHub</a>",
   "Couldn't install update": "Không thể cài đặt bản cập nhật",
   "Couldn't install update: %{message}": "Không thể cài đặt bản cập nhật: %{message}",
   "Couldn't load: %{items}": "Không thể tải: %{items}",
