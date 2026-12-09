@@ -10,15 +10,19 @@ use crate::services::MediaPreviewSize;
 use super::{MediaPreviewBackend, ParseOperation, PdfRenderSize, sandbox_command, valid_output};
 
 mod command_and_gpu;
+mod expanded;
 mod lifecycle_and_output;
 
 const MEDIA_PREVIEW: ParseOperation = ParseOperation::PreviewMedia(MediaPreviewSize {
     width: 640,
     height: 800,
+    expanded: false,
+    max_fps: 30,
 });
 const PDF_PREVIEW: ParseOperation = ParseOperation::PreviewPdf(PdfRenderSize {
     width: 640,
     height: 800,
+    expanded: false,
 });
 
 fn cmd(

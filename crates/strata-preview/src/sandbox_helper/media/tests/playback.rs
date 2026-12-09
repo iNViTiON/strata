@@ -18,8 +18,9 @@ fn encode_elem(path: &Path, fmt: &str, enc: &str) {
 
 fn block(frames: &[Frame], off: usize) -> &[u8] {
     let lead = media::AUDIO_LEAD_TICKS as usize;
+    let bytes = frames[0].samples.len() / (lead + 1);
     if off <= lead {
-        &frames[0].samples[off * AUDIO_BYTES..(off + 1) * AUDIO_BYTES]
+        &frames[0].samples[off * bytes..(off + 1) * bytes]
     } else {
         &frames[off - lead].samples
     }

@@ -154,6 +154,22 @@ impl Viewer {
         }
     }
 
+    /// The key of the viewer's own element that takes the keyboard.
+    pub(super) fn focus_key(&self) -> Option<&'static str> {
+        Some(match self {
+            Self::Code(_) => CODE_KEY,
+            Self::Document(doc) => doc.focus_key(),
+            Self::Image(_) => image::IMAGE_KEY,
+            Self::Pdf(_) => pdf::PDF_KEY,
+            Self::Model(_) => model::MODEL_KEY,
+            Self::Route(_) => route::ROUTE_KEY,
+            Self::Media(_) => media::MEDIA_KEY,
+            Self::Archive(_) => archive::ARCHIVE_KEY,
+            Self::Message { can_open: true, .. } => OPEN_EXTERNAL_KEY,
+            _ => return None,
+        })
+    }
+
     pub(super) fn needs_body_focus_owner(&self) -> bool {
         matches!(
             self,
@@ -668,6 +684,14 @@ fn document_menu_snapshot(
 }
 
 impl DocumentViewer {
+    fn focus_key(&self) -> &'static str {
+        match (self.active, &self.rendered) {
+            (DocumentView::Rendered, Some(RenderedBody::Document(_))) => document::DOCUMENT_KEY,
+            (DocumentView::Rendered, Some(RenderedBody::Sheet(_))) => sheet::SHEET_KEY,
+            _ => CODE_KEY,
+        }
+    }
+
     fn text_viewer_stamp(&self) -> Option<crate::menus::TextViewerStamp> {
         match self.active {
             DocumentView::Rendered => match self.rendered.as_ref()? {

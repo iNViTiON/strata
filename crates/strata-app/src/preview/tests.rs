@@ -74,6 +74,7 @@ macro_rules! hosted_test {
 
 mod chooser;
 mod document_media_colors;
+mod expanded;
 mod filter_listing;
 mod focus_ring;
 mod follow;
@@ -275,6 +276,8 @@ fn make_stream(
         audio,
         duration_us,
         start_tick,
+        fps: 30,
+        native_fps: 30,
         raw_video: false,
     })
 }

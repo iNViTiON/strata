@@ -114,6 +114,10 @@ pub(crate) fn default_sections(mode: Mode) -> Vec<Section> {
             rows: MEDIA.to_vec(),
         },
         Section {
+            title: "Expanded preview",
+            rows: EXPANDED.to_vec(),
+        },
+        Section {
             title: "Custom actions",
             rows: custom_action_rows(),
         },
@@ -437,6 +441,45 @@ pub(super) const MEDIA: &[Shortcut] = &[
         "Open it in the default app where the preview stopped",
     ),
 ];
+
+/// What the expanded preview takes. 10xer mode does not offer it.
+const EXPANDED: &[Shortcut] = &[
+    row(
+        One(EXPAND_PREVIEW.shown()),
+        "Expand or collapse the preview",
+    ),
+    within(
+        EXPANDED_CONTEXT,
+        Any(shown![LEFT, UP, DOWN, RIGHT]),
+        "Previous / next file",
+    ),
+    within(
+        EXPANDED_CONTEXT,
+        Any(shown![EXTEND_LEFT, EXTEND_UP, EXTEND_DOWN, EXTEND_RIGHT]),
+        "Seek, scroll, turn pages, or pan",
+    ),
+    within(
+        EXPANDED_CONTEXT,
+        Any(shown![
+            EXPANDED_ZOOM_IN,
+            EXPANDED_ZOOM_OUT,
+            EXPANDED_ZOOM_FIT
+        ]),
+        "Zoom an image or PDF; fit to the view",
+    ),
+    within(
+        EXPANDED_CONTEXT,
+        One(SPACE.shown()),
+        "Play / pause, or close the preview",
+    ),
+    within(
+        EXPANDED_CONTEXT,
+        One(ESCAPE.shown()),
+        "Back to the small preview",
+    ),
+];
+
+const EXPANDED_CONTEXT: &str = "%{keys} in the expanded preview";
 
 #[cfg(test)]
 mod tests;

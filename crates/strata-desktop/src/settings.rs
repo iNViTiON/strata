@@ -150,6 +150,17 @@ pub enum UnitSystem {
     Imperial,
 }
 
+/// How the expanded preview takes the window.
+#[derive(Clone, Copy, Debug, Default, Deserialize, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum ExpandedPreviewStyle {
+    /// A large layer over the window.
+    #[default]
+    Overlay,
+    /// The same layer, with the window itself taken full screen.
+    Fullscreen,
+}
+
 /// What `settings.toml` holds, with each value as it is stored.
 #[derive(Clone, Debug, Deserialize, Serialize, PartialEq)]
 pub struct Preferences {
@@ -302,6 +313,10 @@ pub struct Preferences {
     pub preview_video_start: u32,
     #[serde(default = "default_enabled")]
     pub watch_network_folders: bool,
+    #[serde(default)]
+    pub expanded_preview_style: ExpandedPreviewStyle,
+    #[serde(default = "default_enabled")]
+    pub expanded_preview_shift_controls: bool,
     #[serde(default = "crate::sandbox::browser::default_worker_limit")]
     pub thumbnail_workers: usize,
     #[serde(default = "default_enabled")]

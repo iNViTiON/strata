@@ -142,6 +142,7 @@ slots::parts! {
     open_with: open_with::OpenWith,
     terminal: terminal::Terminal,
     preview: preview::Preview,
+    expanded_preview: preview::ExpandedOverlay,
     properties: properties::Properties,
     drive_dialogs: drive_dialogs::DriveDialogs,
     settings_dialog: settings_dialog::SettingsDialog,

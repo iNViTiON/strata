@@ -151,6 +151,20 @@ const TARGETS: &[TargetDef] = &[
         "browsing reset clear per folder sort thumbnail size",
     ),
     row!(
+        "expanded-preview-style",
+        "general",
+        "expanded-preview",
+        "Expanded preview style",
+        "preview large overlay fullscreen window full screen shift space",
+    ),
+    row!(
+        "expanded-preview-shift",
+        "general",
+        "expanded-preview",
+        "Hold Shift to control the preview",
+        "preview expanded arrows seek scroll pages pan next previous file keyboard swap",
+    ),
+    row!(
         "type-search",
         "general",
         "search",
@@ -569,6 +583,7 @@ pub(super) fn section_heading(section: &str) -> Option<&'static str> {
     match section {
         "language-units" => Some("LANGUAGE & UNITS"),
         "browsing" => Some("BROWSING"),
+        "expanded-preview" => Some("EXPANDED PREVIEW"),
         "search" => Some("SEARCH & FILTERING"),
         "sidebar" => Some("SIDEBAR"),
         "opening" => Some("OPENING ITEMS"),
