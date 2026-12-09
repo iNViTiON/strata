@@ -270,6 +270,13 @@ const TARGETS: &[TargetDef] = &[
         "performance parallel concurrency cpu memory sandbox decoder pool",
     ),
     row!(
+        "preload-previews",
+        "general",
+        "performance",
+        "Preload neighbor previews",
+        "performance prefetch adjacent next previous video image pdf memory battery instant",
+    ),
+    row!(
         "video",
         "general",
         "performance",

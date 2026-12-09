@@ -17,7 +17,7 @@ use std::{
 };
 
 use super::{Cancellation, ParseOperation, metadata::MediaMetadata};
-use crate::services::ModelFormat;
+use crate::services::{ModelFormat, PreviewPriority};
 use wire::{Operation, Response};
 
 mod process;
@@ -291,7 +291,13 @@ pub fn thumbnail(
         ParseOperation::ThumbnailModel(ModelFormat::Gcode) => Operation::GcodeThumbnail,
         _ => return Err("Not a browser thumbnail operation".into()),
     };
-    let result = request(pool(), path, operation, cancellation)?;
+    let result = request(
+        pool(),
+        path,
+        operation,
+        cancellation,
+        PreviewPriority::Current,
+    )?;
     Ok(Thumbnail {
         png: result.png.ok_or("Thumbnail unavailable")?,
         metadata: result.metadata,
@@ -310,9 +316,22 @@ pub fn metadata(
     } else {
         Operation::MediaMetadata
     };
-    request(pool(), path, operation, cancellation)?
-        .metadata
-        .ok_or_else(|| "Media details unavailable".into())
+    request(
+        pool(),
+        path,
+        operation,
+        cancellation,
+        PreviewPriority::Current,
+    )?
+    .metadata
+    .ok_or_else(|| "Media details unavailable".into())
+}
+
+/// Whether thumbnail work is waiting or running, which speculative renders yield to.
+pub fn thumbnails_pending() -> bool {
+    let state = pool().state.lock().unwrap_or_else(|p| p.into_inner());
+    state.thumbnail_waiters + state.metadata_waiters > 0
+        || state.count.saturating_sub(state.idle.len()) > 0
 }
 
 pub struct PreviewRender {
@@ -324,6 +343,7 @@ pub fn preview(
     path: &Path,
     operation: &ParseOperation,
     cancellation: &Cancellation,
+    priority: PreviewPriority,
 ) -> Option<Result<PreviewRender, String>> {
     let operation = match operation {
         ParseOperation::PreviewImage | ParseOperation::DocumentImage => Operation::PreviewImage,
@@ -338,7 +358,7 @@ pub fn preview(
         return None;
     }
     Some(
-        request(preview_pool(), path, operation, cancellation).and_then(|parts| {
+        request(preview_pool(), path, operation, cancellation, priority).and_then(|parts| {
             let png = parts.png.ok_or_else(|| "Preview unavailable".to_owned())?;
             let source_size = parts.metadata.and_then(|metadata| metadata.dimensions);
             Ok(PreviewRender { png, source_size })
@@ -389,6 +409,7 @@ fn request(
     path: &Path,
     operation: Operation,
     cancellation: &Cancellation,
+    priority: PreviewPriority,
 ) -> Result<ResultParts, String> {
     if cancellation.is_cancelled() {
         return Err("Browser request cancelled".into());
@@ -398,7 +419,7 @@ fn request(
         .map_err(|e| crate::error_text::io_error_message(&e))?;
     let stop = cancellation.clone();
     let hold = crate::services::file_activity::hold([path, &real], move || stop.cancel())?;
-    hold.settle(request_held(pool, path, operation, cancellation))
+    hold.settle(request_held(pool, path, operation, cancellation, priority))
 }
 
 struct RenderedResponse {
@@ -410,6 +431,7 @@ struct RenderedResponse {
 fn lock_cached<'a>(
     entry: &'a Mutex<Cached>,
     cancellation: &Cancellation,
+    neighbor: bool,
 ) -> Result<std::sync::MutexGuard<'a, Cached>, String> {
     loop {
         if cancellation.is_cancelled() {
@@ -418,6 +440,9 @@ fn lock_cached<'a>(
         match entry.try_lock() {
             Ok(guard) => return Ok(guard),
             Err(std::sync::TryLockError::Poisoned(p)) => return Ok(p.into_inner()),
+            Err(std::sync::TryLockError::WouldBlock) if neighbor => {
+                return Err("Preview already in progress".into());
+            }
             Err(std::sync::TryLockError::WouldBlock) => std::thread::sleep(WAIT_QUANTUM),
         }
     }
@@ -449,15 +474,29 @@ fn execute_browser_request(
     key: &FileKey,
     operation: Operation,
     cancellation: &Cancellation,
+    admitted: Option<(Lease<'_>, u64)>,
 ) -> Result<RenderedResponse, String> {
-    let queued = Instant::now();
-    let mut lease = pool.acquire(operation, cancellation)?;
-    let queue_ms = queued.elapsed().as_millis() as u64;
+    let neighbor = admitted.is_some();
+    let (mut lease, queue_ms) = match admitted {
+        Some(admitted) => admitted,
+        None => {
+            let queued = Instant::now();
+            let lease = pool.acquire(operation, cancellation)?;
+            (lease, queued.elapsed().as_millis() as u64)
+        }
+    };
     if cancellation.is_cancelled() {
         return Err("Browser request cancelled".into());
     }
     let started = Instant::now();
-    let response = lease.execute(file, operation, cancellation)?;
+    // Admitted neighbor work runs to completion: cancelling it would kill the
+    // supervisor and make the next interactive render pay a cold start.
+    let detached = Cancellation::default();
+    let response = lease.execute(
+        file,
+        operation,
+        if neighbor { &detached } else { cancellation },
+    )?;
     if FileKey::read(path, file).map_err(|e| e.to_string())? != *key {
         return Err("Browser input changed while rendering".into());
     }
@@ -544,7 +583,9 @@ fn request_held(
     path: &Path,
     operation: Operation,
     cancellation: &Cancellation,
+    priority: PreviewPriority,
 ) -> Result<ResultParts, String> {
+    let neighbor = priority == PreviewPriority::Neighbor;
     let file = open_source(path).map_err(|e| crate::error_text::io_error_message(&e))?;
     let key = FileKey::read(path, &file).map_err(|e| crate::error_text::io_error_message(&e))?;
     let metadata_only = matches!(
@@ -552,8 +593,17 @@ fn request_held(
         Operation::ImageMetadata | Operation::MediaMetadata | Operation::RawMetadata
     );
     check_input_size(operation, key.size, metadata_only)?;
+    // A neighbor waits for admission before it takes the in-flight gate, so
+    // an interactive request for the same file is never queued behind it.
+    let admitted = if neighbor {
+        let queued = Instant::now();
+        let lease = pool.acquire_class(operation, cancellation, true)?;
+        Some((lease, queued.elapsed().as_millis() as u64))
+    } else {
+        None
+    };
     let (entry, max_cache_bytes) = acquire_cache_entry(&pool.cache, key.clone(), operation);
-    let mut cached = lock_cached(&entry, cancellation)?;
+    let mut cached = lock_cached(&entry, cancellation, neighbor)?;
     if cached
         .completed
         .is_some_and(|time| time.elapsed() >= CACHE_TTL)
@@ -568,7 +618,8 @@ fn request_held(
     let mut oversized_parts = None;
     let mut usage = None;
     if !hit {
-        let rendered = execute_browser_request(pool, path, &file, &key, operation, cancellation)?;
+        let rendered =
+            execute_browser_request(pool, path, &file, &key, operation, cancellation, admitted)?;
         let completed = Instant::now();
         let payload_bytes = rendered.payload_bytes;
         if payload_bytes <= max_cache_bytes {
@@ -581,7 +632,8 @@ fn request_held(
         }
         usage = Some((payload_bytes, completed));
     }
-    let result = if cancellation.is_cancelled() {
+    // A cancelled neighbor still hands over what it rendered: it only fills the cache.
+    let result = if cancellation.is_cancelled() && !neighbor {
         Err("Browser request cancelled".into())
     } else {
         Ok(oversized_parts.unwrap_or_else(|| ResultParts {
@@ -634,6 +686,8 @@ struct PoolState {
     count: usize,
     slow_running: usize,
     thumbnail_waiters: usize,
+    neighbor_waiters: usize,
+    neighbor_running: usize,
     metadata_waiters: usize,
     metadata_running: usize,
     thumbnail_streak: usize,
@@ -774,6 +828,17 @@ impl Pool {
         operation: Operation,
         cancellation: &Cancellation,
     ) -> Result<Lease<'_>, String> {
+        self.acquire_class(operation, cancellation, false)
+    }
+
+    /// A neighbor is admitted only when nothing else is waiting and a worker
+    /// stays free afterwards, so it can never delay an interactive request.
+    fn acquire_class(
+        &self,
+        operation: Operation,
+        cancellation: &Cancellation,
+        neighbor: bool,
+    ) -> Result<Lease<'_>, String> {
         let metadata = matches!(
             operation,
             Operation::ImageMetadata | Operation::MediaMetadata | Operation::RawMetadata
@@ -792,14 +857,18 @@ impl Pool {
                 | Operation::RawMetadata
         );
         let mut state = self.state.lock().unwrap_or_else(|p| p.into_inner());
-        if metadata {
+        if neighbor {
+            state.neighbor_waiters += 1;
+        } else if metadata {
             state.metadata_waiters += 1;
         } else {
             state.thumbnail_waiters += 1;
         }
         loop {
             if cancellation.is_cancelled() {
-                if metadata {
+                if neighbor {
+                    state.neighbor_waiters -= 1;
+                } else if metadata {
                     state.metadata_waiters -= 1;
                 } else {
                     state.thumbnail_waiters -= 1;
@@ -808,6 +877,7 @@ impl Pool {
                 return Err("Browser request cancelled".into());
             }
             let limit = self.limit.load(Ordering::Relaxed);
+            let busy = state.count.saturating_sub(state.idle.len());
             let slow_available = state.slow_running < limit.saturating_sub(1).max(1);
             // At most one probe competes with thumbnails; continuous scrolling still
             // yields a turn after four thumbnail admissions, without reserving an idle worker.
@@ -815,16 +885,21 @@ impl Pool {
                 && state.metadata_running == 0
                 && slow_available
                 && (state.thumbnail_waiters == 0 || state.thumbnail_streak >= 4);
-            let admitted = if metadata {
+            let admitted = if neighbor {
+                state.thumbnail_waiters == 0
+                    && state.metadata_waiters == 0
+                    && state.neighbor_running == 0
+                    && busy + 1 < limit
+            } else if metadata {
                 metadata_turn
             } else {
                 !metadata_turn && (!slow || slow_available)
             };
-            if admitted
-                && state.count.saturating_sub(state.idle.len()) < limit
-                && (!state.idle.is_empty() || state.count < limit)
-            {
-                if metadata {
+            if admitted && busy < limit && (!state.idle.is_empty() || state.count < limit) {
+                if neighbor {
+                    state.neighbor_waiters -= 1;
+                    state.neighbor_running += 1;
+                } else if metadata {
                     state.metadata_waiters -= 1;
                     state.metadata_running += 1;
                     state.thumbnail_streak = 0;
@@ -845,6 +920,7 @@ impl Pool {
                     worker,
                     slow,
                     metadata,
+                    neighbor,
                 };
                 if lease.worker.is_none() {
                     lease.worker = Some(Worker::spawn().map_err(|e| e.to_string())?);
@@ -865,6 +941,7 @@ struct Lease<'a> {
     worker: Option<Worker>,
     slow: bool,
     metadata: bool,
+    neighbor: bool,
 }
 
 impl Lease<'_> {
@@ -923,6 +1000,9 @@ impl Drop for Lease<'_> {
         }
         if self.metadata {
             state.metadata_running = state.metadata_running.saturating_sub(1);
+        }
+        if self.neighbor {
+            state.neighbor_running = state.neighbor_running.saturating_sub(1);
         }
         self.pool.changed.notify_all();
         drop(state);
