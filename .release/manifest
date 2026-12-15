@@ -1,0 +1,7 @@
+# Fork release manifest: nix-dev and the merged branches, in order.
+nix-dev ef38b31ec7ef3fd9d7bd834a3d5863073b94c51a
+base/preview-seams e0907a60dfdd03f5d992835b9f4ca39f2d052b28
+feat/jump-to-name 7f15869a077dccad677197519bbf3681e455ef1f
+feat/expanded-preview 5e8a717480efa44a64ca8391338ecde1aadf167c
+feat/preload-neighbor-previews 079fbc2423caa09957b0c5a2b61479e65287ba12
+fork/distribution 765f42d2069871ffac2d6cf0f32c95b8bc0118fb
