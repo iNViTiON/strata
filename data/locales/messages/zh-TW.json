@@ -338,7 +338,7 @@
   "Could not write the download: %{error}": "無法寫入下載內容：%{error}",
   "Could not write the symlink target “%{path}”: %{error}": "無法寫入符號連結目標“%{path}”：%{error}",
   "Could not write udiskie configuration: %{error}": "無法寫入 udiskie 設定：%{error}",
-  "Couldn't check for updates: %{value1} · <a href=\"https://github.com/lgse/strata/releases/latest\">View releases on GitHub</a>": "無法檢查更新：%{value1} · <a href=\"https://github.com/lgse/strata/releases/latest\">在 GitHub 檢視發行版本</a>",
+  "Couldn't check for updates: %{value1} · <a href=\"https://github.com/iNViTiON/strata/releases/latest\">View releases on GitHub</a>": "無法檢查更新：%{value1} · <a href=\"https://github.com/iNViTiON/strata/releases/latest\">在 GitHub 檢視發行版本</a>",
   "Couldn't install update": "無法安裝更新",
   "Couldn't install update: %{message}": "無法安裝更新：%{message}",
   "Couldn't check for updates": "無法檢查更新",

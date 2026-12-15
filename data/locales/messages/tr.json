@@ -348,7 +348,7 @@
   "Could not write the download: %{error}": "İndirilen veri yazılamadı: %{error}",
   "Could not write the symlink target “%{path}”: %{error}": "“%{path}” sembolik bağ hedefi yazılamadı: %{error}",
   "Could not write udiskie configuration: %{error}": "udiskie yapılandırması yazılamadı: %{error}",
-  "Couldn't check for updates: %{value1} · <a href=\"https://github.com/lgse/strata/releases/latest\">View releases on GitHub</a>": "Güncellemeler denetlenemedi: %{value1} · <a href=\"https://github.com/lgse/strata/releases/latest\">Sürümleri GitHub'da görüntüle</a>",
+  "Couldn't check for updates: %{value1} · <a href=\"https://github.com/iNViTiON/strata/releases/latest\">View releases on GitHub</a>": "Güncellemeler denetlenemedi: %{value1} · <a href=\"https://github.com/iNViTiON/strata/releases/latest\">Sürümleri GitHub'da görüntüle</a>",
   "Couldn't install update": "Güncelleme kurulamadı",
   "Couldn't install update: %{message}": "Güncelleme kurulamadı: %{message}",
   "Couldn't load: %{items}": "Yüklenemedi: %{items}",

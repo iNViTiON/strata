@@ -348,7 +348,7 @@
   "Could not write the download: %{error}": "ダウンロードしたファイルを書き込めませんでした: %{error}",
   "Could not write the symlink target “%{path}”: %{error}": "シンボリックリンク先「%{path}」に書き込めませんでした: %{error}",
   "Could not write udiskie configuration: %{error}": "udiskie の設定を書き込めませんでした: %{error}",
-  "Couldn't check for updates: %{value1} · <a href=\"https://github.com/lgse/strata/releases/latest\">View releases on GitHub</a>": "更新を確認できませんでした: %{value1} · <a href=\"https://github.com/lgse/strata/releases/latest\">GitHub でリリースを表示</a>",
+  "Couldn't check for updates: %{value1} · <a href=\"https://github.com/iNViTiON/strata/releases/latest\">View releases on GitHub</a>": "更新を確認できませんでした: %{value1} · <a href=\"https://github.com/iNViTiON/strata/releases/latest\">GitHub でリリースを表示</a>",
   "Couldn't install update": "更新をインストールできませんでした",
   "Couldn't install update: %{message}": "更新をインストールできませんでした: %{message}",
   "Couldn't load: %{items}": "読み込めません: %{items}",
