@@ -272,6 +272,7 @@ pub(super) fn show_empty_slot_after_switch(app: &mut App, tab_shown: bool, tx: &
 }
 
 pub(super) fn clear_target(app: &mut App, tx: &mut Tx) {
+    super::expanded::release(app, tx);
     cancel_focus_timer(app);
     evict_current(app);
     app.preview.reload_on_tab_shown = false;
