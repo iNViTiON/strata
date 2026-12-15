@@ -150,7 +150,7 @@ fn covers_models_gcode_routes_and_pdf_helper_dispatch_and_cache() {
 
     // PDF render budget + helper page rendering & selectable text layer.
     assert_eq!(
-        pdf_render_size(MediaPreviewSize::new(2_000, 480)),
+        pdf_render_size(MediaPreviewSize::new(2_000, 480), PreviewDetail::Standard),
         PdfRenderSize::new(MediaPreviewSize::MAX_EDGE, 1_800)
     );
     let dir = tempfile::tempdir().expect("dir");
