@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 
+mod expanded;
 mod isobmff;
 
 use std::{
