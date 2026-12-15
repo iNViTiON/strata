@@ -1658,5 +1658,11 @@
   "Create section": "Szakasz létrehozása",
   "A section with that name already exists": "Már létezik ilyen nevű szakasz",
   "Move a pinned folder into the section from its context menu, or drop a folder under the heading.": "Rögzített mappát a környezeti menüjéből helyezhet át a szakaszba, vagy húzzon egy mappát a fejléc alá.",
-  "sidebar_section.pinned": "Rögzítve"
+  "sidebar_section.pinned": "Rögzítve",
+  "Default typing mode": "Alapértelmezett gépelési mód",
+  "Vim keys": "Vim-billentyűk",
+  "Jump to name": "Ugrás névre",
+  "What letters do while Type to search is off. Vim keys keep h, j, k and l as arrows and start jumping with /; Jump to name jumps to the file whose name starts with what you type.": "Mit csinálnak a betűk, amíg a „Gépelés a kereséshez” ki van kapcsolva. A „Vim-billentyűk” megtartják a h, j, k és l nyílként való működését, és a / billentyűvel indul az ugrás; az „Ugrás névre” arra a fájlra ugrik, amelynek neve azzal kezdődik, amit begépel.",
+  "Type a name": "Írjon be egy nevet",
+  "settings_keywords.typing-mode": "ugrás név előtag vim billentyűk hjkl betűk gépelés"
 }

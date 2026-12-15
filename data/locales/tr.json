@@ -1658,5 +1658,11 @@
   "Create section": "Bölüm oluştur",
   "A section with that name already exists": "Bu adda bir bölüm zaten var",
   "Move a pinned folder into the section from its context menu, or drop a folder under the heading.": "Sabitlenmiş bir klasörü bağlam menüsünden bölüme taşıyın veya bir klasörü başlığın altına bırakın.",
-  "sidebar_section.pinned": "Sabitlenmiş"
+  "sidebar_section.pinned": "Sabitlenmiş",
+  "Default typing mode": "Varsayılan yazma modu",
+  "Vim keys": "Vim tuşları",
+  "Jump to name": "Ada atla",
+  "What letters do while Type to search is off. Vim keys keep h, j, k and l as arrows and start jumping with /; Jump to name jumps to the file whose name starts with what you type.": "\"Yazarak arama\" kapalıyken harflerin ne yaptığını belirler. \"Vim tuşları\" h, j, k ve l tuşlarını ok olarak korur ve atlamayı / ile başlatır; \"Ada atla\" ise adı yazdığınızla başlayan dosyaya atlar.",
+  "Type a name": "Bir ad yazın",
+  "settings_keywords.typing-mode": "atla atlama ad önek başlangıç yazma yazı vim tuşlar hjkl harfler"
 }

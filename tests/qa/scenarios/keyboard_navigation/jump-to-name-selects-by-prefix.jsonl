@@ -1,0 +1,25 @@
+{"scenario":"jump-to-name-selects-by-prefix","modes":["columns","icons","list"],"prefs":{"type_to_search":false,"typing_mode":"jump_to_name"},"layout":"us","mutation":null,"known_bug":null,"tree":{"alpha.txt":"a","Beta.txt":"b","bravo.txt":"c","brown.txt":"d","zed.txt":"z"}}
+{"expect":{"entries":["alpha.txt","Beta.txt","bravo.txt","brown.txt","zed.txt"]}}
+{"select":{"entry":"alpha.txt"}}
+{"wait":{"focused":"alpha.txt"},"message":"keyboard focus to reach 'alpha.txt'"}
+{"key":"b"}
+{"wait":{"selected":["Beta.txt"]},"message":"the letter b to select the first name that starts with it"}
+{"key":"b"}
+{"wait":{"selected":["bravo.txt"]},"message":"the same letter again to select the next match"}
+{"key":"ctrl+n"}
+{"wait":{"selected":["brown.txt"]},"message":"Ctrl+N to select the next match"}
+{"key":"ctrl+p"}
+{"wait":{"selected":["bravo.txt"]},"message":"Ctrl+P to select the previous match"}
+{"key":"r"}
+{"key":"o"}
+{"wait":{"selected":["brown.txt"]},"message":"the prefix 'bro' to select brown.txt"}
+{"key":"x"}
+{"expect":{"selected":["brown.txt"]},"message":"a prefix with no match keeps the selection"}
+{"key":"BackSpace"}
+{"expect":{"selected":["brown.txt"]},"message":"Backspace edits the prefix"}
+{"key":"Escape"}
+{"wait":{"selected":["brown.txt"]},"message":"Esc keeps the selection and leaves jump mode"}
+{"key":"z"}
+{"wait":{"selected":["zed.txt"]},"message":"a new letter to start another jump"}
+{"key":"Escape"}
+{"expect":{"selected":["zed.txt"]},"message":"Esc keeps the jumped-to selection"}

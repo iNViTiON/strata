@@ -158,6 +158,13 @@ const TARGETS: &[TargetDef] = &[
         "filter keyboard typing pane"
     ),
     row!(
+        "typing-mode",
+        "general",
+        "search",
+        "Default typing mode",
+        "jump name type-ahead vim keys hjkl letters prefix",
+    ),
+    row!(
         "subfolders",
         "general",
         "search",

@@ -1658,5 +1658,11 @@
   "Create section": "Utwórz sekcję",
   "A section with that name already exists": "Sekcja o tej nazwie już istnieje",
   "Move a pinned folder into the section from its context menu, or drop a folder under the heading.": "Przenieś przypięty folder do sekcji z jego menu kontekstowego albo upuść folder pod nagłówkiem.",
-  "sidebar_section.pinned": "Przypięte"
+  "sidebar_section.pinned": "Przypięte",
+  "Default typing mode": "Domyślny tryb pisania",
+  "Vim keys": "Klawisze Vima",
+  "Jump to name": "Przejdź do nazwy",
+  "What letters do while Type to search is off. Vim keys keep h, j, k and l as arrows and start jumping with /; Jump to name jumps to the file whose name starts with what you type.": "Co robią litery, gdy „Wpisz, aby wyszukać” jest wyłączone. Klawisze Vima zachowują h, j, k i l jako strzałki i rozpoczynają skok klawiszem /; „Przejdź do nazwy” przechodzi do pliku, którego nazwa zaczyna się od wpisanego tekstu.",
+  "Type a name": "Wpisz nazwę",
+  "settings_keywords.typing-mode": "skok przejdź nazwa prefiks początek pisanie vim klawisze hjkl litery"
 }

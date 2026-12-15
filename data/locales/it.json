@@ -1658,5 +1658,11 @@
   "Create section": "Crea sezione",
   "A section with that name already exists": "Esiste già una sezione con questo nome",
   "Move a pinned folder into the section from its context menu, or drop a folder under the heading.": "Sposta una cartella fissata nella sezione dal suo menu contestuale oppure rilascia una cartella sotto l’intestazione.",
-  "sidebar_section.pinned": "Fissati"
+  "sidebar_section.pinned": "Fissati",
+  "Default typing mode": "Modalità di digitazione predefinita",
+  "Vim keys": "Tasti Vim",
+  "Jump to name": "Vai al nome",
+  "What letters do while Type to search is off. Vim keys keep h, j, k and l as arrows and start jumping with /; Jump to name jumps to the file whose name starts with what you type.": "Cosa fanno le lettere quando «Digita per cercare» è disattivato. «Tasti Vim» mantiene h, j, k e l come frecce e avvia il salto con /; «Vai al nome» passa al file il cui nome inizia con ciò che digiti.",
+  "Type a name": "Digita un nome",
+  "settings_keywords.typing-mode": "salto saltare vai nome prefisso digitazione vim tasti hjkl lettere"
 }
