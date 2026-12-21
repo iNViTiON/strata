@@ -17,6 +17,8 @@ use crate::contract::{
 };
 use crate::viewers::{layout::MAX_UPSCALE, viewport::Mode};
 
+mod repeat;
+
 const DT: f64 = 1.0 / 60.0;
 
 fn secs(s: u64) -> Duration {
