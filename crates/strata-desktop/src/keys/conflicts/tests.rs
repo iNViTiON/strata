@@ -1,9 +1,12 @@
 // SPDX-License-Identifier: MIT
 
-use super::{Kind, Policy, check};
+use super::{Kind, Outcome, Policy, check, duplicate_outcome, yields_to};
 use crate::keys::{
     Binding, Key, Keymap, Map,
-    bindings::{HISTORY_BACK, PARENT_FOLDER, RENAME, SETTINGS},
+    bindings::{
+        HISTORY_BACK, MEDIA_LOOP_START, MEDIA_NEXT, MEDIA_REPEAT, PARENT_FOLDER, REFRESH, RENAME,
+        SETTINGS, TENXER_MEDIA_NEXT,
+    },
 };
 
 const OFF: Policy = Policy {
@@ -62,4 +65,52 @@ fn nav_jump_shift_overlap_applies_only_to_shipped_defaults() {
         )
         .is_empty()
     );
+}
+
+#[test]
+fn repeat_commands_yield_to_media_commands_and_to_rebound_keys() {
+    crate::keys::install(&crate::keys::Table, super::never_fires);
+    let (open, r) = (Binding::plain(Key::bracketleft), Binding::plain(Key::r));
+    for (map, command, binding, other, outcome) in [
+        (
+            Map::Tenxer,
+            MEDIA_LOOP_START,
+            open,
+            TENXER_MEDIA_NEXT,
+            Outcome::Loses,
+        ),
+        (
+            Map::Tenxer,
+            TENXER_MEDIA_NEXT,
+            open,
+            MEDIA_LOOP_START,
+            Outcome::Wins,
+        ),
+        (
+            Map::Default,
+            MEDIA_NEXT,
+            open,
+            MEDIA_LOOP_START,
+            Outcome::Wins,
+        ),
+        (Map::Default, MEDIA_REPEAT, r, MEDIA_NEXT, Outcome::Loses),
+    ] {
+        assert_eq!(duplicate_outcome(map, command, binding, other), outcome);
+    }
+
+    let (repeat, refresh) = ((MEDIA_REPEAT, r), (REFRESH, r));
+    assert!(yields_to(Map::Default, repeat, refresh), "a rebound key");
+    assert!(
+        !yields_to(
+            Map::Default,
+            (MEDIA_REPEAT, Binding::plain(Key::x)),
+            (REFRESH, Binding::plain(Key::x))
+        ),
+        "an explicit repeat key"
+    );
+    assert!(
+        !yields_to(Map::Tenxer, repeat, (RENAME, r)),
+        "a shipped key"
+    );
+    assert!(!yields_to(Map::Default, refresh, repeat));
 }

@@ -36,6 +36,14 @@ catalog! {
             [Binding::plain(Key::plus), Binding::plain(Key::equal)], live in both;
         MEDIA_VOLUME_STEP_DOWN: Command "media_volume_step_down" = Binding::plain(Key::minus),
             live in both;
+        // Repeat and the A-B repeat, read by the media timeline in either map.
+        MEDIA_REPEAT: Command "media_repeat" = Binding::plain(Key::r), live in both;
+        MEDIA_LOOP_START: Command "media_loop_start" = Binding::plain(Key::bracketleft),
+            live in both;
+        MEDIA_LOOP_END: Command "media_loop_end" = Binding::plain(Key::bracketright),
+            live in both;
+        MEDIA_LOOP_CLEAR: Command "media_loop_clear" = Binding::plain(Key::backslash),
+            live in both;
         SCROLL_PREVIEW_DOWN: Command "scroll_preview_down" = Binding::shift(Key::j);
         SCROLL_PREVIEW_UP: Command "scroll_preview_up" = Binding::shift(Key::k);
         /// 10xer opens find with **/** so Ctrl+F keeps paging the document.

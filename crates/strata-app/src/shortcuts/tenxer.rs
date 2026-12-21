@@ -391,6 +391,21 @@ const TENXER_PREVIEW_OWNED: &[Shortcut] = &[
         "Mute / unmute",
     ),
     within(
+        "%{keys} in media",
+        One(MEDIA_REPEAT.shown()),
+        "Repeat on / off",
+    ),
+    within(
+        "%{keys} in media",
+        Any(shown![MEDIA_LOOP_START, MEDIA_LOOP_END]),
+        "Mark the start / end of an A–B repeat",
+    ),
+    within(
+        "%{keys} in media",
+        One(MEDIA_LOOP_CLEAR.shown()),
+        "Clear the A–B repeat",
+    ),
+    within(
         "%{keys} in a document",
         Any(shown![LEFT.alternate(1), LEFT.alternate(0)]),
         "Return to the listing; the preview stays open",
