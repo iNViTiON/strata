@@ -10,10 +10,11 @@ use strata_components::media_player::{
 use strata_desktop::keys::{
     Active, Binding, Command, Keymap, Map, Modifiers,
     bindings::{
-        MEDIA_MUTE, MEDIA_NEXT, MEDIA_PLAY_PAUSE, MEDIA_PREVIOUS, MEDIA_SEEK_BACK,
-        MEDIA_SEEK_BACK_PAGE, MEDIA_SEEK_END, MEDIA_SEEK_FORWARD, MEDIA_SEEK_FORWARD_PAGE,
-        MEDIA_SEEK_START, MEDIA_VOLUME_DOWN, MEDIA_VOLUME_STEP_DOWN, MEDIA_VOLUME_STEP_UP,
-        MEDIA_VOLUME_UP, TENXER_MEDIA_MUTE, TENXER_MEDIA_NEXT, TENXER_MEDIA_PREVIOUS,
+        MEDIA_LOOP_CLEAR, MEDIA_LOOP_END, MEDIA_LOOP_START, MEDIA_MUTE, MEDIA_NEXT,
+        MEDIA_PLAY_PAUSE, MEDIA_PREVIOUS, MEDIA_REPEAT, MEDIA_SEEK_BACK, MEDIA_SEEK_BACK_PAGE,
+        MEDIA_SEEK_END, MEDIA_SEEK_FORWARD, MEDIA_SEEK_FORWARD_PAGE, MEDIA_SEEK_START,
+        MEDIA_VOLUME_DOWN, MEDIA_VOLUME_STEP_DOWN, MEDIA_VOLUME_STEP_UP, MEDIA_VOLUME_UP,
+        TENXER_MEDIA_MUTE, TENXER_MEDIA_NEXT, TENXER_MEDIA_PREVIOUS,
     },
 };
 
@@ -112,6 +113,10 @@ const FOCUSED_ENTRIES: &[Entry] = &[
     Entry::Fixed(Chord::new(ChordKey::Up), MediaCommand::VolumeUp),
     Entry::Fixed(Chord::new(ChordKey::Down), MediaCommand::VolumeDown),
     Entry::Fixed(Chord::new(ChordKey::Enter), MediaCommand::HandOff),
+    Entry::Command(MEDIA_REPEAT, MediaCommand::ToggleRepeat),
+    Entry::Command(MEDIA_LOOP_START, MediaCommand::MarkLoopStart),
+    Entry::Command(MEDIA_LOOP_END, MediaCommand::MarkLoopEnd),
+    Entry::Command(MEDIA_LOOP_CLEAR, MediaCommand::ClearLoop),
     Entry::Command(TENXER_MEDIA_MUTE, MediaCommand::Mute),
     Entry::Command(TENXER_MEDIA_PREVIOUS, MediaCommand::Previous),
     Entry::Command(TENXER_MEDIA_NEXT, MediaCommand::Next),
