@@ -97,6 +97,8 @@ impl Default for Lives {
 /// The bubble's nearest cell (its index and pixels), its time and its chapter.
 pub(crate) type Bubble<'a> = (Option<(u32, &'a Pixels)>, Duration, Option<&'a Chapter>);
 
+mod repeat;
+
 /// What the built view shows that the state can move: a change commits.
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct Shown {
@@ -118,8 +120,17 @@ pub(crate) struct Shown {
     spectrum: usize,
     plan: Plan,
     volume: (u32, bool),
+    repeat: bool,
+    marks: (Option<u128>, Option<u128>),
     art: Option<u64>,
     art_fade: Option<Option<u64>>,
+}
+
+/// One end of an A-B repeat.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum LoopMark {
+    Start,
+    End,
 }
 
 pub struct MediaState {
@@ -138,6 +149,14 @@ pub struct MediaState {
     muted: bool,
     /// The volume and mute a volume drag started from, to put back if it's cancelled.
     volume_drag: Option<(f32, bool)>,
+    /// Play the file again from its start at its end: the host keeps the choice.
+    repeat: bool,
+    loop_start: Option<Duration>,
+    loop_end: Option<Duration>,
+    /// Where playback was when last looked at, so reaching the end mark is told from a seek past it.
+    loop_prev: Option<Duration>,
+    /// The mark a drag holds, and where it was when the drag began.
+    mark_drag: Option<(LoopMark, Duration)>,
 
     error: Option<MediaError>,
     chapters: Vec<Chapter>,
@@ -222,6 +241,11 @@ impl MediaState {
             volume: 1.0,
             muted: false,
             volume_drag: None,
+            repeat: false,
+            loop_start: None,
+            loop_end: None,
+            loop_prev: None,
+            mark_drag: None,
             error: None,
             chapters: Vec::new(),
             chapters_gen: 0,
@@ -278,6 +302,7 @@ impl MediaState {
         self.playback = PlaybackState::Loading;
         self.seekable = false;
         self.pending_seek = None;
+        self.clear_loop();
         self.error = None;
         if !self.chapters.is_empty() {
             self.chapters.clear();
@@ -360,6 +385,15 @@ impl MediaState {
 
     pub fn muted(&self) -> bool {
         self.muted
+    }
+
+    /// The saved repeat choice, as the host's preference holds it.
+    pub fn set_repeat(&mut self, repeat: bool) {
+        self.repeat = repeat;
+    }
+
+    pub fn repeat(&self) -> bool {
+        self.repeat
     }
 
     pub fn set_error(&mut self, error: Option<MediaError>) {
@@ -682,6 +716,7 @@ impl MediaState {
         let elapsed = self.last_tick.map_or(1.0 / 60.0, |t| (now - t).max(0.0)) as f32;
         self.last_tick = Some(now);
         self.read(clock, now);
+        self.loop_back();
         let motion = self.motion.get();
 
         if self.frame.is_some() {
@@ -889,6 +924,10 @@ impl MediaState {
             MediaCommand::Previous => self.step(-1),
             MediaCommand::Next => self.step(1),
             MediaCommand::HandOff => return self.hand_off(),
+            MediaCommand::ToggleRepeat => return self.toggle_repeat(),
+            MediaCommand::MarkLoopStart => return self.mark_loop(LoopMark::Start),
+            MediaCommand::MarkLoopEnd => return self.mark_loop(LoopMark::End),
+            MediaCommand::ClearLoop => self.clear_loop(),
         }
         true
     }
@@ -925,6 +964,7 @@ impl MediaState {
         let d = self.duration.unwrap_or_default();
         let to = to.min(time::last_frame(d));
         self.position = to;
+        self.loop_prev = None;
         self.pending_seek = Some((to, None));
         self.outbox.push(MediaIntent::Seek(to));
         self.place();
@@ -1252,6 +1292,11 @@ impl MediaState {
             spectrum: self.spectrum.count(),
             plan: self.plan.get(),
             volume: ((self.volume * 1000.0).round() as u32, self.muted),
+            repeat: self.repeat,
+            marks: (
+                self.loop_start.map(|t| t.as_millis()),
+                self.loop_end.map(|t| t.as_millis()),
+            ),
             art: self.art.as_ref().map(|a| a.id),
             art_fade: self.art_fading().then(|| {
                 self.art_fade
