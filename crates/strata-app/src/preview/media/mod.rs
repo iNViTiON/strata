@@ -17,7 +17,9 @@ use strata_core::{
 };
 use strata_desktop::keys::{
     Keys as Shown,
-    bindings::{MEDIA_MUTE, MEDIA_NEXT, MEDIA_PLAY_PAUSE, MEDIA_PREVIOUS},
+    bindings::{
+        MEDIA_LOOP_CLEAR, MEDIA_MUTE, MEDIA_NEXT, MEDIA_PLAY_PAUSE, MEDIA_PREVIOUS, MEDIA_REPEAT,
+    },
 };
 use strata_fs::services::{MediaPreviewSize, SandboxedMedia, is_raw_video_stream};
 
@@ -158,6 +160,7 @@ struct Opening {
     autoplay: bool,
     volume: f32,
     muted: bool,
+    repeat: bool,
     keys: keys::Source,
     animation: bool,
 }
@@ -172,6 +175,7 @@ impl Opening {
             autoplay: prefs.preview_autoplay,
             volume: prefs.preview_volume as f32,
             muted: prefs.preview_muted,
+            repeat: prefs.preview_repeat,
             keys,
             animation,
         }
@@ -189,7 +193,7 @@ fn open_stream(media: SandboxedMedia, inlet: Inlet, opening: &Opening, now: f64)
     if stream.source().audio_only {
         stream.retain_played_audio();
     }
-    stream.set_loop(opening.animation);
+    stream.set_loop(opening.animation || opening.repeat);
     let _ = stream.set_audio(opening.volume, opening.muted);
     stream
 }
@@ -297,9 +301,13 @@ pub(super) fn failed(
 ) -> Viewer {
     let id = NEXT_VIEWER.with(|next| next.replace(next.get().wrapping_add(1)));
     let keys = keys::Source::current(app);
-    let (volume, muted) = {
+    let (volume, muted, repeat) = {
         let prefs = shell::preferences(app);
-        (prefs.preview_volume as f32, prefs.preview_muted)
+        (
+            prefs.preview_volume as f32,
+            prefs.preview_muted,
+            prefs.preview_repeat,
+        )
     };
     let stepped = app
         .preview
@@ -321,6 +329,7 @@ pub(super) fn failed(
     state.set_labels(media_labels());
     state.set_keys(keys.build());
     state.set_volume(volume, muted);
+    state.set_repeat(repeat);
     state.set_details(Details::Failed);
     state.set_error(Some(MediaError {
         title: tr("Preview unavailable"),
@@ -399,6 +408,7 @@ fn player(entry: &FileEntry, family: Option<Family>, opening: &Opening) -> Media
     state.set_labels(media_labels());
     state.set_keys(opening.keys.build());
     state.set_volume(opening.volume, opening.muted);
+    state.set_repeat(opening.repeat);
     state.set_details(match family {
         Some(Family::Video) => Details::Loading,
         _ => Details::Failed,
@@ -845,6 +855,16 @@ impl MediaViewer {
         state_changed || stream_changed
     }
 
+    pub(super) fn sync_repeat(&mut self, repeat: bool) -> bool {
+        let changed = self.state.repeat() != repeat;
+        self.state.set_repeat(repeat);
+        let animation = self.family.is_none();
+        if let Some(stream) = &mut self.stream {
+            stream.set_loop(animation || repeat);
+        }
+        changed
+    }
+
     pub(super) fn stop(&mut self) {
         self.resume_on_unsuspend = false;
         if let Some(stream) = &mut self.stream
@@ -876,6 +896,11 @@ impl MediaViewer {
     #[cfg(test)]
     pub(super) fn is_easing_in(&self) -> bool {
         self.stream.as_ref().is_some_and(Stream::is_easing_in)
+    }
+
+    #[cfg(test)]
+    pub(super) fn is_looping(&self) -> bool {
+        self.stream.as_ref().is_some_and(Stream::is_looping)
     }
 
     #[cfg(test)]
@@ -971,6 +996,9 @@ fn apply(app: &mut App, intent: MediaIntent, tx: &mut Tx) -> bool {
                 settings.preview_muted = muted;
             });
         }
+        MediaIntent::SetRepeat(repeat) => {
+            shell::saved(app).change(|settings| settings.preview_repeat = repeat);
+        }
         MediaIntent::HandOff { at } => return hand_off(app, at, tx),
         _ => {}
     }
@@ -999,6 +1027,10 @@ fn apply_viewer_intent(
             }
             return;
         }
+        MediaIntent::SetRepeat(repeat) => {
+            let _ = media.sync_repeat(repeat);
+            return;
+        }
         MediaIntent::StoryboardWanted => {
             media.start_storyboard(later, tx);
             return;
@@ -1025,6 +1057,7 @@ fn apply_viewer_intent(
         MediaIntent::DecodeSize(size) => decode(stream, size, false, tx.clock()),
         MediaIntent::DecodeExpandedSize(size) => decode(stream, size, true, tx.clock()),
         MediaIntent::SetVolume { .. }
+        | MediaIntent::SetRepeat(_)
         | MediaIntent::StoryboardWanted
         | MediaIntent::Step(_)
         | MediaIntent::HandOff { .. } => {}
@@ -1154,6 +1187,20 @@ fn media_labels() -> Labels {
         Some("Mute / unmute"),
         Shown::One(MEDIA_MUTE.shown()),
     );
+    labels.repeat = tr("Repeat");
+    labels.repeat_tooltip = with_keys(
+        "Repeat (%{keys})",
+        Some("Repeat"),
+        Shown::One(MEDIA_REPEAT.shown()),
+    );
+    labels.repeat_clear = tr("Clear A–B repeat");
+    labels.repeat_clear_tooltip = with_keys(
+        "Clear A–B repeat (%{keys})",
+        Some("Clear A–B repeat"),
+        Shown::One(MEDIA_LOOP_CLEAR.shown()),
+    );
+    labels.loop_start = tr("Repeat start");
+    labels.loop_end = tr("Repeat end");
     labels.volume = tr("Volume");
     labels.video_frame = tr("Video frame");
     labels.spectrum = tr("Audio spectrum");
