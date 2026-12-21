@@ -373,6 +373,13 @@ impl Demo {
                     format!("Volume {}%", (volume * 100.0).round() as u32)
                 };
             }
+            MediaIntent::SetRepeat(repeat) => {
+                self.status = if repeat {
+                    "Repeat on".into()
+                } else {
+                    "Repeat off".into()
+                };
+            }
             MediaIntent::Step(by) => {
                 let next = (self.file as i64 + i64::from(by)).clamp(0, self.files.len() as i64 - 1);
                 let files = self.files;

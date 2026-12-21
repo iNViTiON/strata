@@ -313,6 +313,8 @@ pub struct Preferences {
     pub preview_muted: bool,
     #[serde(default = "default_full_volume")]
     pub preview_volume: f64,
+    #[serde(default)]
+    pub preview_repeat: bool,
     #[serde(default = "default_enabled")]
     pub preview_text_wrap: bool,
     #[serde(default)]

@@ -420,14 +420,16 @@ pub(crate) fn sync_preferences(app: &mut App) -> bool {
     let backend = load::effective_media_backend(prefs);
     let volume = prefs.preview_volume as f32;
     let muted = prefs.preview_muted;
+    let repeat = prefs.preview_repeat;
     app.preview.viewer.set_wrap(wrap);
     let audio = app.preview.viewer.sync_audio(volume, muted);
+    let repeating = app.preview.viewer.sync_repeat(repeat);
     app.preview.loader.set_media_backend(backend);
     let plugins_toggled = plugin_load::sync_preferences(app);
     let keys = media::sync_keys(app);
     let header = refresh_header(app);
     let dates_disarmed = !is_relative_header_live(app) && app.preview.dates.disarm();
-    audio | keys | header | dates_disarmed | plugins_toggled | sync_theme_inner(app)
+    audio | repeating | keys | header | dates_disarmed | plugins_toggled | sync_theme_inner(app)
 }
 
 /// Steps a visible media preview to the previous or next sibling media file.
