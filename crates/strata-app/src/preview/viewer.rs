@@ -595,6 +595,13 @@ impl Viewer {
         }
     }
 
+    pub(super) fn sync_repeat(&mut self, repeat: bool) -> bool {
+        match self {
+            Self::Media(media) => media.sync_repeat(repeat),
+            _ => false,
+        }
+    }
+
     fn active_hosted_mut(&mut self) -> Option<&mut dyn HostedPreview> {
         match self {
             Self::Code(code) => Some(&mut **code),
