@@ -171,10 +171,12 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          # ARM is off to save runner minutes: add
+          #   - system: aarch64-linux
+          #     runner: ubuntu-24.04-arm
+          # here and to `binaries`, and drop the TARGETS patch in `sign`, to turn it back on.
           - system: x86_64-linux
             runner: ubuntu-24.04
-          - system: aarch64-linux
-            runner: ubuntu-24.04-arm
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 120
     steps:
@@ -251,10 +253,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          # ARM is off (see `nix`); `sign` limits the manifest to the same targets.
           - target: x86_64-unknown-linux-gnu
             runner: ubuntu-24.04
-          - target: aarch64-unknown-linux-gnu
-            runner: ubuntu-24.04-arm
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 90
     env:
@@ -403,6 +404,8 @@ jobs:
       # fork's manifests must name the fork. Patching a private copy keeps the
       # upstream file unedited (no conflict on every sync), and the substitution
       # must match exactly once, so a changed upstream script fails loudly here.
+      # The same goes for the target list: it names both architectures, and the
+      # fork builds x86_64 only, so the signer would reject the missing archive.
       - name: Prepare the signer for this repository
         run: |
           set -euo pipefail
@@ -414,7 +417,12 @@ jobs:
           upstream = '"repository": "lgse/strata"'
           if source.count(upstream) != 1:
               raise SystemExit("scripts/sign_update_manifest.py no longer names its repository exactly once; update this workflow.")
-          Path(sys.argv[1]).write_text(source.replace(upstream, '"repository": "iNViTiON/strata"'), encoding="utf-8")
+          targets = 'TARGETS = ("aarch64-unknown-linux-gnu", "x86_64-unknown-linux-gnu")'
+          if source.count(targets) != 1:
+              raise SystemExit("scripts/sign_update_manifest.py no longer lists its targets exactly once; update this workflow.")
+          source = source.replace(upstream, '"repository": "iNViTiON/strata"')
+          source = source.replace(targets, 'TARGETS = ("x86_64-unknown-linux-gnu",)')
+          Path(sys.argv[1]).write_text(source, encoding="utf-8")
           PY
 
       - name: Sign the release identity and archive digests
@@ -563,7 +571,7 @@ jobs:
           $manifest
           \`\`\`
 
-          Nix users: see [NIX.md]($SERVER/$REPOSITORY/blob/nix-dev/NIX.md). Other distributions: download the archive for your architecture, or run \`install.sh\` from the \`release\` branch, which installs the latest fork release."
+          Nix users: see [NIX.md]($SERVER/$REPOSITORY/blob/nix-dev/NIX.md). Other distributions: download the x86_64 archive, or run \`install.sh\` from the \`release\` branch, which installs the latest fork release."
           gh release create "$VERSION_TAG" dist/* --repo "$REPOSITORY" --verify-tag --latest \
             --title "Strata $VERSION_TAG (fork)" --notes "$notes"
 
