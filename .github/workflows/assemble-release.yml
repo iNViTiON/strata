@@ -522,7 +522,14 @@ jobs:
           CACHIX_SIGNING_KEY: ${{ secrets.CACHIX_SIGNING_KEY }}
         run: |
           set -euo pipefail
-          for build in handoff/*/; do
+          # download-artifact makes a folder per artifact only when several match;
+          # a lone build lands straight in handoff/.
+          mapfile -t builds < <(find handoff -maxdepth 2 -name outputs -printf '%h\n' | sort)
+          if (( ${#builds[@]} == 0 )); then
+            echo "No Nix build was handed over." >&2
+            exit 1
+          fi
+          for build in "${builds[@]}"; do
             # An unsigned import needs its references in the store first.
             if [[ -s "$build/cached" ]]; then
               xargs nix-store --realise < "$build/cached" > /dev/null
