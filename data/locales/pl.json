@@ -1955,5 +1955,11 @@
   "pt": "pt",
   "Disconnected": "Rozłączono",
   "%{location} — Disconnected": "%{location} — Rozłączono",
-  "Disconnected. This location is no longer mounted.": "Rozłączono. Ta lokalizacja nie jest już zamontowana."
+  "Disconnected. This location is no longer mounted.": "Rozłączono. Ta lokalizacja nie jest już zamontowana.",
+  "Default typing mode": "Domyślny tryb pisania",
+  "Vim keys": "Klawisze Vima",
+  "Jump to name": "Przejdź do nazwy",
+  "What letters do while Type to search is off. Vim keys keep h, j, k and l as arrows and start jumping with /; Jump to name jumps to the file whose name starts with what you type.": "Co robią litery, gdy „Wpisz, aby wyszukać” jest wyłączone. Klawisze Vima zachowują h, j, k i l jako strzałki i rozpoczynają skok klawiszem /; „Przejdź do nazwy” przechodzi do pliku, którego nazwa zaczyna się od wpisanego tekstu.",
+  "Type a name": "Wpisz nazwę",
+  "settings_keywords.typing-mode": "skok przejdź nazwa prefiks początek pisanie vim klawisze hjkl litery"
 }

@@ -243,7 +243,7 @@
   "Copy / cut selected items": "Copia / taglia gli elementi selezionati",
   "Copy or move?": "Copiare o spostare?",
   "Copy path / name": "Copia percorso / nome",
-  "Copy path / pin a folder (type-to-search off)": "Copia percorso / fissa una cartella (ricerca durante la digitazione disattivata)",
+  "Copy path / pin a folder (Vim keys, type-to-search off)": "Copia percorso / fissa una cartella (tasti Vim, ricerca durante la digitazione disattivata)",
   "Copy the selection to a folder": "Copia la selezione in una cartella",
   "Could not back up %{path}: %{error}": "Impossibile eseguire il backup di %{path}: %{error}",
   "Could not check integration status: %{error}": "Impossibile verificare lo stato dell’integrazione: %{error}",
@@ -679,7 +679,7 @@
   "Safe replacement is unavailable at this destination": "La sostituzione sicura non è disponibile in questa destinazione",
   "Safe replacement is unavailable for this source": "La sostituzione sicura non è disponibile per questa origine",
   "Safe to remove": "Ora puoi rimuovere il dispositivo",
-  "Same as %{keys} (type-to-search off)": "Come %{keys} (ricerca durante la digitazione disattivata)",
+  "Same as %{keys} (Vim keys, type-to-search off)": "Come %{keys} (tasti Vim, ricerca durante la digitazione disattivata)",
   "Save over that file after confirming": "Salva sopra quel file dopo la conferma",
   "Save the files in the current folder": "Salva i file nella cartella corrente",
   "Save the name in the current folder": "Salva il nome nella cartella corrente",
@@ -1233,5 +1233,8 @@
   "%{count} table(s)": "Tabelle: %{count}",
   "%{name} (view)": "%{name} (vista)",
   "Rows %{first}–%{last}": "Righe %{first}–%{last}",
-  "%{size} B page": "Pagina da %{size} B"
+  "%{size} B page": "Pagina da %{size} B",
+  "Jump to the file whose name starts with what you type (type-to-search off)": "Vai al file il cui nome inizia con ciò che digiti (ricerca durante la digitazione disattivata)",
+  "%{keys} while jumping to a name": "%{keys} durante il salto al nome",
+  "Next / previous match": "Corrispondenza successiva / precedente"
 }

@@ -243,7 +243,7 @@
   "Copy / cut selected items": "Seçili öğeleri kopyala / kes",
   "Copy or move?": "Kopyalansın mı, taşınsın mı?",
   "Copy path / name": "Yolu / adı kopyala",
-  "Copy path / pin a folder (type-to-search off)": "Yolu kopyala / klasör sabitle (yazarak arama kapalıyken)",
+  "Copy path / pin a folder (Vim keys, type-to-search off)": "Yolu kopyala / klasör sabitle (Vim tuşları, yazarak arama kapalıyken)",
   "Copy the selection to a folder": "Seçimi bir klasöre kopyala",
   "Could not back up %{path}: %{error}": "%{path} yedeklenemedi: %{error}",
   "Could not check integration status: %{error}": "Tümleştirme durumu denetlenemedi: %{error}",
@@ -679,7 +679,7 @@
   "Safe replacement is unavailable at this destination": "Bu hedefte güvenli değiştirme kullanılamıyor",
   "Safe replacement is unavailable for this source": "Bu kaynak için güvenli değiştirme kullanılamıyor",
   "Safe to remove": "Güvenle çıkarılabilir",
-  "Same as %{keys} (type-to-search off)": "%{keys} ile aynı (yazarak arama kapalıyken)",
+  "Same as %{keys} (Vim keys, type-to-search off)": "%{keys} ile aynı (Vim tuşları, yazarak arama kapalıyken)",
   "Save over that file after confirming": "Onayladıktan sonra o dosyanın üzerine kaydet",
   "Save the files in the current folder": "Dosyaları geçerli klasöre kaydet",
   "Save the name in the current folder": "Yazılan adla geçerli klasöre kaydet",
@@ -1233,5 +1233,8 @@
   "%{count} table(s)": "%{count} tablo",
   "%{name} (view)": "%{name} (görünüm)",
   "Rows %{first}–%{last}": "Satır %{first}–%{last}",
-  "%{size} B page": "%{size} B sayfa"
+  "%{size} B page": "%{size} B sayfa",
+  "Jump to the file whose name starts with what you type (type-to-search off)": "Adı yazdığınızla başlayan dosyaya atla (yazarak arama kapalıyken)",
+  "%{keys} while jumping to a name": "Ada atlarken %{keys}",
+  "Next / previous match": "Sonraki / önceki eşleşme"
 }
