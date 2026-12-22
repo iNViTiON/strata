@@ -256,8 +256,9 @@ hardware.graphics.enable = true;
 already in the package; do not add it again in an overlay.
 
 The flake provides the package and the dev shell for `x86_64-linux` and
-`aarch64-linux`. CI uploads every release it publishes to the `invition` Cachix
-cache for both (only the paths cache.nixos.org does not already serve). Cachix
+`aarch64-linux`, but CI builds only `x86_64-linux`, so `aarch64-linux` builds
+from source. CI uploads every release it publishes to the `invition` Cachix
+cache (only the paths cache.nixos.org does not already serve). Cachix
 evicts the least recently used paths once the cache is full, so old releases
 make room for new ones. A download needs the exact derivation CI built, so do
 not set `inputs.nixpkgs.follows` (or override `rust-overlay`): the fork's own
@@ -326,8 +327,8 @@ a successful "Sync upstream", every six hours, and on demand:
    `release-candidate`. On a conflict it stops and reports the files.
 2. In parallel, on that one commit: `checks` (upstream's pinned-container
    `scripts/quality.sh all` plus the `deny`, `typos` and `scripts` mise tasks),
-   `nix` (the package and its integration derivations for x86_64 and aarch64)
-   and `binaries` (the archives for both).
+   `nix` (the package and its integration derivations for x86_64)
+   and `binaries` (the x86_64 archive).
 3. `sign`, after `binaries`: signs the update manifest that the in-app updater
    and `install.sh` require (see [Signed releases](#signed-releases)).
 4. `publish`, only when all of them pass: uploads the packages to Cachix
@@ -366,7 +367,7 @@ later starts out enabled: disable it with
 Every published release also gets a version tag in upstream's nightly form,
 `v<next patch>-nightly.YYYYMMDD[.N]` (computed by `scripts/release_version.py`),
 because the in-app updater and `install.sh` only understand that grammar. The
-workflow's `binaries` jobs build it natively on Ubuntu for x86_64 and aarch64,
+workflow's `binaries` jobs build it natively on Ubuntu for x86_64,
 exactly like upstream's `release.yml` (same development libraries, the same
 checks that the binary has no QA or Rune tooling mode, same archive names and
 layout, with
