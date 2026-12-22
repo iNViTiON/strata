@@ -268,6 +268,18 @@ impl CodeState {
         &self.content.rows
     }
 
+    /// The first row the viewport shows, as of the last report.
+    pub fn first_row(&self) -> usize {
+        self.visible.start
+    }
+
+    /// Puts row `row` at the top of the viewport, in the commit this runs in.
+    pub fn scroll_to_row(&self, row: usize, tx: &mut Tx) {
+        if row < self.content.rows.len() {
+            tx.scroll_key_to(self.row_key(row), 0.0);
+        }
+    }
+
     /// The viewport's latest [`rune::ScrollPos`].
     pub fn scroll_pos(&self) -> rune::ScrollPos {
         self.position.scroll_pos()

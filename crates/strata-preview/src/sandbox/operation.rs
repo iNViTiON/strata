@@ -53,17 +53,31 @@ pub const PDF_PASSWORD_PROTECTED: &str = "This PDF is password protected.";
 pub struct PdfRenderSize {
     pub(crate) width: i32,
     pub(crate) height: i32,
+    pub(super) expanded: bool,
 }
 
 impl PdfRenderSize {
     const MAX_WIDTH: i32 = 1_400;
     const MAX_HEIGHT: i32 = 1_800;
     const MAX_PIXELS: u64 = 2_500_000;
+    pub const EXPANDED_MAX_WIDTH: i32 = 2_400;
+    pub const EXPANDED_MAX_HEIGHT: i32 = 3_200;
+    pub const EXPANDED_MAX_PIXELS: u64 = 7_680_000;
 
     pub fn new(width: i32, height: i32) -> Self {
         Self {
             width: width.clamp(16, Self::MAX_WIDTH),
             height: height.clamp(16, Self::MAX_HEIGHT),
+            expanded: false,
+        }
+    }
+
+    /// The larger limits used by the expanded preview.
+    pub fn new_expanded(width: i32, height: i32) -> Self {
+        Self {
+            width: width.clamp(16, Self::EXPANDED_MAX_WIDTH),
+            height: height.clamp(16, Self::EXPANDED_MAX_HEIGHT),
+            expanded: true,
         }
     }
 
@@ -71,14 +85,36 @@ impl PdfRenderSize {
         Self::new(width, Self::MAX_HEIGHT)
     }
 
+    pub fn for_expanded_width(width: i32) -> Self {
+        Self::new_expanded(width, Self::EXPANDED_MAX_HEIGHT)
+    }
+
+    pub fn is_expanded(self) -> bool {
+        self.expanded
+    }
+
+    /// The same size clamped to the limits of its own kind.
+    pub fn normalized(self) -> Self {
+        if self.expanded {
+            Self::new_expanded(self.width, self.height)
+        } else {
+            Self::new(self.width, self.height)
+        }
+    }
+
     pub fn image_limits(self) -> (u32, u32, u64) {
-        let size = Self::new(self.width, self.height);
+        let size = self.normalized();
         let width = size.width as u32;
         let height = size.height as u32;
+        let maximum = if self.expanded {
+            Self::EXPANDED_MAX_PIXELS
+        } else {
+            Self::MAX_PIXELS
+        };
         (
             width,
             height,
-            (u64::from(width) * u64::from(height)).min(Self::MAX_PIXELS),
+            (u64::from(width) * u64::from(height)).min(maximum),
         )
     }
 }

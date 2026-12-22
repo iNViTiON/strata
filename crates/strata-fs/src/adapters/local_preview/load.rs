@@ -19,12 +19,16 @@ use crate::{
         local_operations::{ArchiveListingStatus, decode_archive_listing},
     },
     model::{FileEntry, MetadataValue},
-    sandbox::{Cancellation, DocumentFormat, MediaPreviewBackend, ParseOperation, ParseOutput},
+    sandbox::{
+        Cancellation, DocumentFormat, ImageRenderEdge, MediaPreviewBackend, ParseOperation,
+        ParseOutput,
+    },
     services::{
         ArchiveFormat, DocumentLayout, MediaPreviewSize, ModelFormat, ModelRender, Preview,
-        PreviewContent, PreviewEvent, PreviewRequest, SandboxedMedia, content_family,
-        document_kind, has_plain_text_extension, is_non_executable_extensionless_dotfile,
-        layout_document, looks_like_text, parse_document, read_head_sample, reconcile_with_sample,
+        PreviewContent, PreviewDetail, PreviewEvent, PreviewRequest, SandboxedMedia,
+        content_family, document_kind, has_plain_text_extension,
+        is_non_executable_extensionless_dotfile, layout_document, looks_like_text, parse_document,
+        read_head_sample, reconcile_with_sample,
         route_preview::{RouteFormat, RoutePreview, RouteRender},
     },
 };
@@ -593,15 +597,19 @@ impl PreviewLoad {
         match self.content {
             PreviewContent::Pdf { .. } => Some(ParseOperation::PreviewPdf(pdf_render_size(
                 self.request.media_size,
+                self.request.detail,
             ))),
             PreviewContent::Image
                 if crate::sandbox::raw_metadata::is_raw(Path::new(&self.entry.native_name)) =>
             {
                 Some(ParseOperation::PreviewRaw)
             }
-            PreviewContent::Image => Some(match self.request.image_edge {
-                Some(edge) => ParseOperation::PreviewImageAt(edge),
-                None => ParseOperation::PreviewImage,
+            PreviewContent::Image => Some(match (self.request.image_edge, self.request.detail) {
+                (Some(edge), _) => ParseOperation::PreviewImageAt(edge),
+                (None, PreviewDetail::Expanded { width }) => {
+                    ParseOperation::PreviewImageAt(ImageRenderEdge::new(width.max(0) as u32))
+                }
+                (None, PreviewDetail::Standard) => ParseOperation::PreviewImage,
             }),
             PreviewContent::Media => None,
             PreviewContent::Text { .. }
@@ -712,6 +720,7 @@ impl PreviewLoad {
         if matches!(plan.operation, ParseOperation::PreviewPdf(_)) {
             if let Some(mtime) = modified
                 && self.request.pdf_page == 0
+                && !self.request.detail.is_expanded()
             {
                 self.thumbnail = Some((path.to_path_buf(), mtime, output.data.clone()));
             }
@@ -722,10 +731,11 @@ impl PreviewLoad {
                 text_layer: output.text_layer.map(std::sync::Arc::new),
             });
         }
-        let keeps_thumbnail = !matches!(
-            plan.operation,
-            ParseOperation::PreviewCover(_) | ParseOperation::PreviewImageAt(_)
-        );
+        let keeps_thumbnail = !self.request.detail.is_expanded()
+            && !matches!(
+                plan.operation,
+                ParseOperation::PreviewCover(_) | ParseOperation::PreviewImageAt(_)
+            );
         if let Some(mtime) = modified.filter(|_| keeps_thumbnail) {
             self.thumbnail = Some((path.to_path_buf(), mtime, output.data.clone()));
         }
@@ -744,7 +754,10 @@ impl PreviewLoad {
             .expect("native or staged preview input")
             .to_path_buf();
         if staged.is_some()
-            && matches!(plan.operation, ParseOperation::PreviewImage)
+            && matches!(
+                plan.operation,
+                ParseOperation::PreviewImage | ParseOperation::PreviewImageAt(_)
+            )
             && Self::is_staged_animated_webp(path.clone()).await
         {
             self.check_cancelled()?;
