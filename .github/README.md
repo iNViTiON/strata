@@ -62,7 +62,7 @@ Install it from a flake:
 
   # then, for example in an overlay:
   #   strata = inputs.strata.packages.${system}.strata;
-  # (x86_64-linux and aarch64-linux are both built and cached)
+  # (only x86_64-linux is built and cached; aarch64-linux builds from source)
 
   # binary cache for published releases
   nixConfig = {
@@ -83,8 +83,8 @@ else compiles from source. To pin a release, use a tag, for example
 ## Other distributions
 
 Each release is also published on the
-[Releases page](https://github.com/iNViTiON/strata/releases) as x86_64 and
-aarch64 archives built the same way as upstream's, with checksums and build
+[Releases page](https://github.com/iNViTiON/strata/releases) as an x86_64
+archive (ARM is not built; build it from source) built the same way as upstream's, with checksums and build
 attestations. The fork's `install.sh` installs the latest one:
 
 ```bash
