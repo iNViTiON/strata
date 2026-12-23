@@ -526,6 +526,40 @@ fn seek_volume_cancel_ambient_fit_chapters_drag_promote_and_toggle_a11y() {
 }
 
 #[test]
+fn a_seek_leaves_the_picture_uncovered() {
+    let mut r = Rig::new();
+    r.clip(MediaKind::Video, "clip.mp4");
+    r.m().set_frame(Some([640, 360]));
+    let mut board = Storyboard::new(Sheet {
+        cell: [16, 16],
+        count: 4,
+        duration: secs(100),
+    });
+    let cell = rune::Pixels::new();
+    cell.set(16, 16, vec![255; 16 * 16 * 4]);
+    for i in 0..4 {
+        board.set_cell(i, cell.clone());
+    }
+    r.m().set_storyboard(Some(board));
+    r.0.state.clock = FakeClock::new(Some(secs(100))).latency(0.0, 10.0);
+    r.f(5);
+    r.m().seek_to(secs(75));
+    let asked = r.m().drain_intents();
+    for intent in &asked {
+        r.0.state.clock.apply(intent);
+    }
+    r.f(2);
+    assert_eq!(r.0.state.clock.state(), PlaybackState::Seeking);
+    assert!(r.has("media-frame"));
+    let drawn_over = r.0.elements().into_iter().any(|element| {
+        element
+            .key
+            .is_some_and(|key| key.starts_with("media-cover"))
+    });
+    assert!(!drawn_over, "a storyboard cell covers the picture");
+}
+
+#[test]
 fn an_expanded_player_asks_for_the_expanded_size_and_returns_to_the_drawers() {
     let mut r = Rig::new();
     r.0.set_viewport((360.0, 600.0), 1.0);
