@@ -16,6 +16,22 @@ use crate::model::{ArchiveFormat, LoadHandle};
 #[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
 pub struct PreviewRequestId(pub u64);
 
+/// How much detail a raster preview asks for. `Standard` fits the drawer;
+/// `Expanded` is for a larger presentation.
+#[derive(Clone, Copy, Debug, Default, Eq, Hash, PartialEq)]
+pub enum PreviewDetail {
+    #[default]
+    Standard,
+    /// `width` is the width of the larger presentation in device pixels.
+    Expanded { width: i32 },
+}
+
+impl PreviewDetail {
+    pub fn is_expanded(self) -> bool {
+        matches!(self, Self::Expanded { .. })
+    }
+}
+
 #[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
 pub struct MediaPreviewSize {
     pub width: i32,
@@ -67,6 +83,7 @@ pub struct PreviewRequest {
     pub media_size: MediaPreviewSize,
     /// A still image's sharper render for a zoomed preview; `None` is the default preview.
     pub image_edge: Option<crate::sandbox::ImageRenderEdge>,
+    pub detail: PreviewDetail,
     pub model_palette: super::ModelPalette,
     pub model_view: super::ModelView,
     pub archive_password: Option<SecretString>,
