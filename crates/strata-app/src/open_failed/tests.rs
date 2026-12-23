@@ -463,7 +463,11 @@ fn run_redirects_and_reveal(
     share_uri: &str,
     vanish_uri: &str,
 ) {
-    host.runtime().update(|app, _| app.look.animations = false);
+    host.runtime().update(|app, _| {
+        app.look.animations = false;
+        // Mirroring opens the selected folder on a timer, which can beat a mount on a slow machine.
+        shell::saved(app).change(|s| s.columns_mirror_selection = false);
+    });
     idle(&mut host);
 
     // 1. Mountable redirects, stuck remount loop guard, and unmount->remount recovery.
