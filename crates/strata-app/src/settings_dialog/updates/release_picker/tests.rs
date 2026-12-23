@@ -162,6 +162,9 @@ fn lazy_fetch_error_recovery_cache_channel_switching_and_keyboard_navigation() {
         "lazy_fetch_error_recovery_cache_channel_switching_and_keyboard_navigation",
         |mut host| {
             let lists = hook_lists(&mut host);
+            host.runtime().update(|a, _| {
+                shell::saved(a).change(|s| _ = s.set_release_channel(Channel::Stable))
+            });
             open_in_place(&mut host);
 
             let installed = installed_version().to_string();
