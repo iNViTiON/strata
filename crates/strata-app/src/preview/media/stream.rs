@@ -8,10 +8,7 @@ use std::{
     time::Duration,
 };
 
-use rune::{
-    AudioEvent, AudioOutput, AudioOutputError, AudioOutputSpec, AudioOutputState, AudioPushError,
-    SampleFormat, Tx,
-};
+use rune::{AudioOutput, AudioOutputError, AudioOutputSpec, AudioOutputState, SampleFormat, Tx};
 use strata_components::media_player::{PlaybackClock, PlaybackState};
 use strata_fs::services::{MediaPreviewSize, SandboxedMedia};
 use strata_preview::{
@@ -20,6 +17,7 @@ use strata_preview::{
 };
 
 mod handover;
+mod output;
 
 use super::{
     ease_in::{self, EaseIn},
@@ -1005,45 +1003,6 @@ impl Stream {
         }
     }
 
-    fn poll_audio_events(&mut self) {
-        let Some(audio) = &self.audio else {
-            return;
-        };
-        let mut device_lost = None;
-        for event in audio.take_events() {
-            if let AudioEvent::DeviceLost(reason) = event {
-                device_lost = Some(reason);
-            }
-        }
-        if let Some(reason) = device_lost {
-            tracing::warn!(%reason, "audio output device lost; using silent clock");
-            self.degrade_to_silent_clock();
-        }
-    }
-
-    fn degrade_to_silent_clock(&mut self) {
-        self.ease_in.cancel();
-        self.capture_progress(false);
-        self.audio = None;
-        self.audio_heard_us = 0;
-        self.audio_anchored = false;
-        self.audio_stuck_since = None;
-        self.pending_audio.clear();
-        self.audio_eos_pending = false;
-        if self.playing && self.first_frame {
-            self.anchor = Some((self.now, self.position_us));
-            self.last_progress = Some(self.now);
-        }
-        self.flush_room();
-    }
-
-    fn on_end(&mut self, duration: u64) {
-        self.handover = None;
-        self.end = Some(duration);
-        self.audio_eos_pending = self.audio.is_some();
-        self.drain_pending_audio();
-    }
-
     /// Takes one decoded frame from the active session: audio goes to the
     /// output, the picture to the presentation queue. Returns the first
     /// picture to show at once.
@@ -1086,106 +1045,6 @@ impl Stream {
             }
         }
         self.show(frame)
-    }
-
-    fn queue_audio(&mut self, header: &Header, samples: Vec<u8>) {
-        if self.audio.is_none() || samples.is_empty() {
-            return;
-        }
-        let duration_samples = header.duration_us * media::SAMPLE_RATE / 1_000_000;
-        for block in samples.chunks(header.audio_bytes()) {
-            let position = self.audio_origin_samples + self.audio_queued_samples;
-            let samples_left = duration_samples.saturating_sub(position);
-            let max_frames = samples_left.min(block.len() as u64 / 4) as usize;
-            let trimmed = &block[..max_frames * 4];
-            if !trimmed.is_empty() {
-                if let Some(history) = &mut self.history {
-                    history.push(trimmed);
-                }
-                self.push_or_pend_audio(trimmed);
-            }
-            self.audio_queued_samples += block.len() as u64 / 4;
-        }
-    }
-
-    fn push_or_pend_audio(&mut self, block: &[u8]) {
-        #[cfg(test)]
-        AUDIO_TAP.with_borrow_mut(|tap| {
-            if let Some(tap) = tap {
-                tap.extend_from_slice(block);
-            }
-        });
-        if self.pending_audio.is_empty()
-            && let Some(audio) = &self.audio
-        {
-            match audio.push_bytes(block) {
-                Ok(written) if written >= block.len() => return,
-                Ok(written) => {
-                    self.pending_audio.push_back(block[written..].to_vec());
-                    return;
-                }
-                Err(AudioPushError::Full) => {}
-                Err(AudioPushError::DeviceLost) => {
-                    self.degrade_to_silent_clock();
-                    return;
-                }
-                Err(_) => return,
-            }
-        }
-        self.pending_audio.push_back(block.to_vec());
-    }
-
-    fn drain_pending_audio(&mut self) {
-        let mut device_lost = false;
-        while let Some(front) = self.pending_audio.front_mut() {
-            let Some(audio) = &self.audio else {
-                self.pending_audio.clear();
-                break;
-            };
-            match audio.push_bytes(front) {
-                Ok(written) if written >= front.len() => {
-                    self.pending_audio.pop_front();
-                }
-                Ok(0) | Err(AudioPushError::Full) => break,
-                Ok(written) => {
-                    front.drain(..written);
-                    break;
-                }
-                Err(AudioPushError::DeviceLost) => {
-                    device_lost = true;
-                    break;
-                }
-                Err(_) => {
-                    self.pending_audio.pop_front();
-                }
-            }
-        }
-        if device_lost {
-            self.degrade_to_silent_clock();
-            return;
-        }
-        self.finish_audio_if_eos();
-    }
-
-    fn finish_audio_if_eos(&mut self) {
-        if self.audio_eos_pending && self.pending_audio.is_empty() {
-            self.audio_eos_pending = false;
-            if let Some(audio) = &self.audio {
-                audio.finish();
-            }
-        }
-    }
-
-    fn can_accept_more_audio(&self) -> bool {
-        if !self.pending_audio.is_empty() {
-            return false;
-        }
-        self.audio.as_ref().is_none_or(|audio| {
-            !matches!(
-                audio.state(),
-                AudioOutputState::Draining | AudioOutputState::Ended
-            ) && audio.free_bytes() >= self.header.map_or(0, Header::audio_bytes)
-        })
     }
 
     fn flush_room(&mut self) {
