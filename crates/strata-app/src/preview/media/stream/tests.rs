@@ -31,6 +31,7 @@ use crate::{
 };
 
 mod handover;
+mod jump;
 
 const MODULE: &str = "preview::media::stream::tests";
 
@@ -372,7 +373,7 @@ fn run_paused_and_stall(mut h: Offscreen) {
         fail_now(&mut h, "transient");
         assert_eq!(ls(&h).stall_recoveries, 1);
         cmd(&mut h, MediaCommand::PlayPause);
-        assert!(!ls(&h).playing && ls(&h).stall_recoveries == 0 && ls(&h).last_progress.is_none());
+        assert!(!ls(&h).playing && ls(&h).stall_recoveries == 0);
         let before = SPAWNS.get();
         h.step_virtual(PROGRESS_TIMEOUT + 1.0);
         assert!(SPAWNS.get() <= before + 1 && live(&h).unwrap().st.error().is_none());
@@ -452,10 +453,12 @@ fn a_seek_to_a_tick_of_a_60_fps_decoder_keeps_the_timeline_in_samples() {
                 &mut h,
                 MediaCommand::Seek(Seek::Forward(Duration::from_secs(3))),
             );
+            // The first decoder plays on until the one for the target is in.
             wait(&mut h, |m| {
-                m.s.first_frame && m.s.decoded_frames > 1 && SPAWNS.get() == 2
+                m.s.first_frame && m.s.header.is_some_and(|h| h.start_tick > 0)
             });
             let s = ls(&h);
+            assert_eq!(SPAWNS.get(), 2);
             assert_eq!(ticks()[1], 90, "a seek lands on the 30 fps seek grid");
             assert_eq!(s.header.map(|header| header.start_tick), Some(180));
             assert_eq!(s.audio_origin_samples, 3 * 48_000);

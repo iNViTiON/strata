@@ -5,11 +5,11 @@ use std::{sync::mpsc, time::Instant};
 use super::*;
 use crate::preview::media::stream::{AUDIO_TAP, handover::crossfade};
 
-const TONE_HZ: f32 = 440.0;
-const DURATION_US: u64 = 10_000_000;
+pub(super) const TONE_HZ: f32 = 440.0;
+pub(super) const DURATION_US: u64 = 10_000_000;
 /// Not a whole number of ticks at either rate, and 48,480 samples.
 const UNEVEN_US: u64 = 1_010_000;
-const DRAWER: MediaPreviewSize = MediaPreviewSize {
+pub(super) const DRAWER: MediaPreviewSize = MediaPreviewSize {
     width: 320,
     height: 180,
     expanded: false,
@@ -18,14 +18,14 @@ const DRAWER: MediaPreviewSize = MediaPreviewSize {
 
 thread_local! {
     /// Starts of the clip that report no free worker before one is given.
-    static BUSY: Cell<u32> = const { Cell::new(0) };
+    pub(super) static BUSY: Cell<u32> = const { Cell::new(0) };
     /// Keeps a gated decoder waiting.
-    static GATES: RefCell<Vec<mpsc::Sender<()>>> = const { RefCell::new(Vec::new()) };
-    static LATE: Cell<LateStart> = const { Cell::new(LateStart::Normal) };
+    pub(super) static GATES: RefCell<Vec<mpsc::Sender<()>>> = const { RefCell::new(Vec::new()) };
+    pub(super) static LATE: Cell<LateStart> = const { Cell::new(LateStart::Normal) };
 }
 
 #[derive(Clone, Copy)]
-enum LateStart {
+pub(super) enum LateStart {
     Normal,
     /// Later starts never produce a header.
     Gated,
@@ -76,11 +76,11 @@ fn clip(source: SandboxedMedia, grid_tick: u32, duration_us: u64) -> Result<Sess
     fixtures::stream_tone(header, TONE_HZ)
 }
 
-fn long_clip(source: SandboxedMedia, grid_tick: u32) -> Result<Session, String> {
+pub(super) fn long_clip(source: SandboxedMedia, grid_tick: u32) -> Result<Session, String> {
     clip(source, grid_tick, DURATION_US)
 }
 
-fn uneven_clip(source: SandboxedMedia, grid_tick: u32) -> Result<Session, String> {
+pub(super) fn uneven_clip(source: SandboxedMedia, grid_tick: u32) -> Result<Session, String> {
     clip(source, grid_tick, UNEVEN_US)
 }
 
@@ -88,17 +88,17 @@ fn short_clip(source: SandboxedMedia, grid_tick: u32) -> Result<Session, String>
     clip(source, grid_tick, 500_000)
 }
 
-struct Scenario {
+pub(super) struct Scenario {
     _decoder: DecGuard,
-    clock: ClockGuard,
-    heard_us: Cell<u64>,
-    since: Cell<Instant>,
+    pub(super) clock: ClockGuard,
+    pub(super) heard_us: Cell<u64>,
+    pub(super) since: Cell<Instant>,
     _dir: tempfile::TempDir,
 }
 
 impl Scenario {
     /// The audio sink's clock runs only when a test moves it: here, with the wall clock.
-    fn advance(&self) {
+    pub(super) fn advance(&self) {
         let now = Instant::now();
         let elapsed = now.duration_since(self.since.replace(now));
         self.heard_us
@@ -116,7 +116,7 @@ impl Drop for Scenario {
     }
 }
 
-fn play(h: &mut Offscreen, start: Start, size: MediaPreviewSize) -> Scenario {
+pub(super) fn play(h: &mut Offscreen, start: Start, size: MediaPreviewSize) -> Scenario {
     let decoder = DecGuard::set(start);
     BUSY.set(0);
     LATE.set(LateStart::Normal);
@@ -197,7 +197,7 @@ fn timeline_holds(h: &Offscreen) -> bool {
     }
 }
 
-fn describe(h: &Offscreen) -> String {
+pub(super) fn describe(h: &Offscreen) -> String {
     let s = ls(h);
     format!(
         "origin {} queued {} last_tick {:?} header {:?} handover {:?} pos {} playing {} first {} frames {} dec {}",
@@ -247,7 +247,7 @@ fn watch_idle(h: &mut Offscreen, scenario: &Scenario, done: impl Fn(&Stream) -> 
     );
 }
 
-fn tapped() -> Vec<u8> {
+pub(super) fn tapped() -> Vec<u8> {
     AUDIO_TAP.with_borrow(|tap| tap.clone().unwrap_or_default())
 }
 

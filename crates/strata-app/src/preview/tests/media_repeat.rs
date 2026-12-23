@@ -79,6 +79,19 @@ fn repeat_key_saves_the_choice_and_loops_the_stream_and_follows_other_windows() 
     );
 }
 
+/// Turns in frames of a fixed length, so a slow machine cannot skip over part of a clip.
+fn step_until(h: &mut Offscreen, mut done: impl FnMut(&Offscreen) -> bool) -> bool {
+    let deadline = std::time::Instant::now() + PATIENCE;
+    while std::time::Instant::now() < deadline {
+        h.wait_glib(Duration::from_millis(2));
+        h.step_virtual(1.0 / 60.0);
+        if done(h) {
+            return true;
+        }
+    }
+    false
+}
+
 hosted_test!(
     a_repeating_clip_starts_over_at_its_end_instead_of_stopping,
     |h| {
@@ -90,17 +103,18 @@ hosted_test!(
             mods: Default::default(),
         };
         send_key(&mut h, play);
-        let top = std::cell::Cell::new(Duration::ZERO);
-        let wrapped = std::cell::Cell::new(false);
-        assert!(h.run_until(PATIENCE, |h| {
-            let s = state(h).unwrap();
-            top.set(top.get().max(s.position()));
-            if top.get() > Duration::from_millis(1_200) && s.position() < Duration::from_millis(600)
-            {
-                wrapped.set(true);
-            }
-            wrapped.get() && s.playing()
-        }));
+        let mut top = Duration::ZERO;
+        let mut wrapped = false;
+        assert!(
+            step_until(&mut h, |h| {
+                let s = state(h).unwrap();
+                top = top.max(s.position());
+                wrapped |=
+                    top > Duration::from_millis(1_200) && s.position() < Duration::from_millis(600);
+                wrapped && s.playing()
+            }),
+            "reached {top:?}, wrapped: {wrapped}"
+        );
     }
 );
 

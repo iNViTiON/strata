@@ -205,6 +205,8 @@ pub(crate) fn is_find_focused_for_test(app: &App) -> bool {
 #[cfg(test)]
 pub(crate) fn show_image_for_test(app: &mut App, png: Vec<u8>, tx: &mut Tx) {
     let (_, _, entry) = app.browser.focused_item().expect("selected image");
+    // The real sandboxed load of the selected file must not land on the injected image.
+    app.preview.loader.cancel();
     app.preview.current = Some(entry.clone());
     app.preview.current_depth = Some(0);
     app.preview.enabled = true;

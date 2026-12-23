@@ -40,6 +40,11 @@ fn build_runtime(app: Box<App>, size: (f32, f32)) -> Box<Runtime<App>> {
 #[cfg(test)]
 const SIZE: (f32, f32) = (1440.0, 900.0);
 
+/// The most time one turn catches up on. Rune replays a poll and a paint for every 60 Hz frame a
+/// headless step spans, so where those cost more than a frame lasts, each turn would otherwise
+/// have more to replay than the one before.
+const LONGEST_STEP: Duration = Duration::from_millis(50);
+
 pub(crate) struct Offscreen {
     runtime: Box<Runtime<App>>,
     context: glib::MainContext,
@@ -248,7 +253,8 @@ impl Offscreen {
         let yielded = self.dispatch_ready();
         let queued = self.runtime.state.has_queued_changes();
         let now = Instant::now();
-        let animating = self.runtime.frame((now - self.stepped).as_secs_f64());
+        let step = (now - self.stepped).min(LONGEST_STEP);
+        let animating = self.runtime.frame(step.as_secs_f64());
         self.stepped = now;
         // What a handler queued during the frame, or an immediately due wake, is work for the next turn.
         let left = self.runtime.state.has_queued_changes();

@@ -849,8 +849,8 @@ file, or appear at once under reduced motion; they never animate while idle.
 
 The timeline shows a storyboard bubble while the pointer hovers or drags: the
 keyframe nearest that time with its timestamp, or an empty cell until one has
-arrived. A seek covers the stale frame with the nearest cell until the new frame
-is decoded, so scrubbing never shows a frozen picture. Cells come from a
+arrived. Nothing is drawn over the picture itself (see
+[Seeking and repeating](#seeking-and-repeating)). Cells come from a
 `video-storyboard` operation that starts only after the first frame is on screen
 plus the 50 ms settle, shares the single nice-10 background slot with the
 waveform overviews, and is cancelled when the selection moves on. A video's own
@@ -909,12 +909,32 @@ listing's cached thumbnail dimmed as a poster when that rendition is already in
 memory, otherwise the picture's own surface colour, at the probed aspect once
 the header has arrived, with no outline so the edge does not change when the
 frame lands. A clip that resumes where it stopped shows the cell of its cached
-storyboard nearest that point instead, at the seek cover's strength, so the
+storyboard nearest that point instead, dimmed, so the
 stand-in matches the frame about to arrive rather than the opening one.
 The lookup never queues thumbnail work. The first frame fades the stand-in out
 over 150 ms, or replaces it at once under reduced motion. Every media stream
 waits 50 ms before starting its sandbox session, so a selection that moves on
 within that window spawns no decoder.
+
+## Seeking and repeating
+
+A seek does not stop what is on screen. A second decoder starts at the target
+while the first keeps playing, picture and sound, and the player switches to it
+when its first picture is in; the playhead shows the target from the start. A
+paused player holds its picture the same way. A further seek replaces the one on
+its way (after the same 200-ms coalescing as below), and at most one decoder is
+warming for seeks at a time.
+
+The next place of a repeat is known ahead: the A mark once set, and the start of
+a repeating file as its end nears. A decoder for it starts early and waits on its
+full pipe. At the seam the player joins that decoder's sound onto the audio
+already queued, sample for sample, without closing or flushing the sink, and
+maps the playhead through the join once it is heard. That standing decoder takes
+one of the four session slots, and is started only if another slot stays free.
+If it is not ready at the seam, the last picture is held until it is.
+
+With no free slot, or when the second decoder fails, the player restarts the one
+decoder at the target as a first open would.
 
 ## Wire validation and budgets
 
