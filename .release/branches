@@ -7,5 +7,7 @@ feat/expanded-preview
 feat/preload-neighbor-previews
 # Built on feat/preload-neighbor-previews (the repeat marks and the neighbor preloads share the media viewer).
 feat/media-repeat
+# Built on feat/media-repeat (seeks and repeats without stopping the media stream).
+feat/instant-jumps
 # Fork-only distribution glue (updater and install.sh point at this fork); keep last.
 fork/distribution
