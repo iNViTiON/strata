@@ -112,7 +112,6 @@ pub(crate) struct Shown {
     stand_in: bool,
     poster: bool,
     ambient: bool,
-    cover: Option<u32>,
     bubble: Option<(Option<u32>, u64, Option<usize>)>,
     chapters: u64,
     levels: u64,
@@ -1248,14 +1247,6 @@ impl MediaState {
         self.stand_in != StandIn::Gone
     }
 
-    /// The storyboard cell that covers the frame while a seek runs.
-    pub(crate) fn cover(&self) -> Option<(u32, &Pixels)> {
-        if self.playback != PlaybackState::Seeking || self.frame.is_none() {
-            return None;
-        }
-        self.storyboard.as_ref()?.nearest(self.position)
-    }
-
     /// The bubble's cell, time and chapter, while the pointer is over the timeline.
     pub(crate) fn bubble(&self) -> Option<Bubble<'_>> {
         if self.clip.kind != MediaKind::Video {
@@ -1299,7 +1290,6 @@ impl MediaState {
             stand_in: self.stand_in_shown(),
             poster: self.poster.is_some(),
             ambient: self.ambient_shown(),
-            cover: self.cover().map(|(i, _)| i),
             bubble: self.bubble().map(|(c, t, ch)| {
                 (
                     c.map(|(i, _)| i),
