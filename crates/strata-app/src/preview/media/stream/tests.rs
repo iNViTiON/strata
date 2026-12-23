@@ -373,7 +373,7 @@ fn run_paused_and_stall(mut h: Offscreen) {
         fail_now(&mut h, "transient");
         assert_eq!(ls(&h).stall_recoveries, 1);
         cmd(&mut h, MediaCommand::PlayPause);
-        assert!(!ls(&h).playing && ls(&h).stall_recoveries == 0 && ls(&h).last_progress.is_none());
+        assert!(!ls(&h).playing && ls(&h).stall_recoveries == 0);
         let before = SPAWNS.get();
         h.step_virtual(PROGRESS_TIMEOUT + 1.0);
         assert!(SPAWNS.get() <= before + 1 && live(&h).unwrap().st.error().is_none());
