@@ -33,33 +33,34 @@ fn hosted(name: &str, test: impl FnOnce(Offscreen)) {
     );
 }
 
-/// Plays until `done`; the player must never say it is seeking or stop on the way.
+/// Plays until `done`; the player must never say it is seeking or stop on the way. Frames and
+/// the sink's clock move by a fixed step, so a slow machine cannot skip over part of a pass.
 fn run(h: &mut Offscreen, scenario: &Scenario, done: impl Fn(&Live<'_>) -> bool) {
+    const STEP: Duration = Duration::from_micros(16_667);
     let playing = live(h).unwrap().st.playing();
-    assert!(
-        h.run_until(PATIENCE, |h| {
-            if AUDIO_HEARD_US.get() == Some(0) && scenario.heard_us.get() > 0 {
-                // A restart or a switch opened the sink anew.
-                scenario.heard_us.set(0);
-                scenario.since.set(Instant::now());
-            }
-            scenario.advance();
-            // A sink plays no further than what it was given, which ends at a held seam.
-            let s = ls(h);
-            let given = media::samples_to_us(s.audio_origin_samples + s.audio_queued_samples);
-            let cap = given.min(s.clock_limit()).saturating_sub(s.audio_base_us);
-            if scenario.heard_us.get() > cap {
-                scenario.heard_us.set(cap);
-                scenario.clock.at(cap);
-            }
-            let live = live(h).unwrap();
-            assert_ne!(live.st.playback(), PlaybackState::Seeking);
-            assert_eq!(live.st.playing(), playing);
-            done(&live)
-        }),
-        "never reached: {}",
-        describe(h)
-    );
+    let deadline = Instant::now() + PATIENCE;
+    loop {
+        assert!(Instant::now() < deadline, "never reached: {}", describe(h));
+        h.wait_glib(Duration::from_millis(2));
+        h.step_virtual(STEP.as_secs_f64());
+        if AUDIO_HEARD_US.get() == Some(0) && scenario.heard_us.get() > 0 {
+            // A restart or a switch opened the sink anew.
+            scenario.heard_us.set(0);
+        }
+        // A sink plays no further than what it was given, which ends at a held seam.
+        let s = ls(h);
+        let given = media::samples_to_us(s.audio_origin_samples + s.audio_queued_samples);
+        let cap = given.min(s.clock_limit()).saturating_sub(s.audio_base_us);
+        let heard = (scenario.heard_us.get() + STEP.as_micros() as u64).min(cap);
+        scenario.heard_us.set(heard);
+        scenario.clock.at(heard);
+        let live = live(h).unwrap();
+        assert_ne!(live.st.playback(), PlaybackState::Seeking);
+        assert_eq!(live.st.playing(), playing);
+        if done(&live) {
+            return;
+        }
+    }
 }
 
 fn seek(h: &mut Offscreen, to: Duration) {
@@ -90,7 +91,6 @@ fn repeat_a_to_b(h: &mut Offscreen, scenario: &Scenario) -> (u64, u64, u64) {
     run(h, scenario, |m| m.s.position_us >= 3_000_000);
     // A restart would open the sink anew, with nothing heard yet.
     scenario.heard_us.set(0);
-    scenario.since.set(Instant::now());
     scenario.clock.at(0);
     let before = ls(h).session;
     cmd(h, MediaCommand::MarkLoopEnd);
