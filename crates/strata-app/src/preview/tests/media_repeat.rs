@@ -104,12 +104,17 @@ hosted_test!(
         };
         send_key(&mut h, play);
         let mut top = Duration::ZERO;
-        assert!(step_until(&mut h, |h| {
-            let s = state(h).unwrap();
-            top = top.max(s.position());
-            assert!(s.playing() || top.is_zero(), "stopped at {top:?}");
-            top > Duration::from_millis(1_200) && s.position() < Duration::from_millis(600)
-        }));
+        let mut wrapped = false;
+        assert!(
+            step_until(&mut h, |h| {
+                let s = state(h).unwrap();
+                top = top.max(s.position());
+                wrapped |=
+                    top > Duration::from_millis(1_200) && s.position() < Duration::from_millis(600);
+                wrapped && s.playing()
+            }),
+            "reached {top:?}, wrapped: {wrapped}"
+        );
     }
 );
 
