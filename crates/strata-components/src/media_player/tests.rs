@@ -160,6 +160,7 @@ struct Host {
     drags: DragLog,
     handed_off: Vec<Option<Duration>>,
     decode_sizes: Vec<[u32; 2]>,
+    expanded_decodes: Vec<[u32; 2]>,
 }
 
 struct Rig(Runtime<Host>);
@@ -182,6 +183,7 @@ impl Rig {
             drags: Rc::default(),
             handed_off: Vec::new(),
             decode_sizes: Vec::new(),
+            expanded_decodes: Vec::new(),
         };
         let mut rt = Runtime::new(
             h,
@@ -227,6 +229,7 @@ impl Rig {
                 match i {
                     MediaIntent::HandOff { at } => h.handed_off.push(at),
                     MediaIntent::DecodeSize(sz) => h.decode_sizes.push(sz),
+                    MediaIntent::DecodeExpandedSize(sz) => h.expanded_decodes.push(sz),
                     _ => {}
                 }
                 h.clock.apply(&i);
@@ -475,6 +478,39 @@ fn seek_volume_cancel_ambient_fit_chapters_drag_promote_and_toggle_a11y() {
     r.redraw();
     r.f(1);
     assert!(r.m().viewport.level().unwrap() < 1.0);
+    // The expanded view lifts the cap for small video and plain media, and collapsing restores it.
+    let fit = |r: &mut Rig, expanded: bool| {
+        r.redraw();
+        r.f(1);
+        let level = r.m().viewport.level().unwrap();
+        if expanded {
+            r.m().viewport.mode() == Mode::Fit && level > MAX_UPSCALE
+        } else {
+            r.m().viewport.mode() == Mode::FitMax(MAX_UPSCALE) && (level - MAX_UPSCALE).abs() < 1e-4
+        }
+    };
+    for (kind, size) in [
+        (MediaKind::Video, [200, 150]),
+        (MediaKind::Animation, [150, 200]),
+        (MediaKind::Plain, [200, 200]),
+    ] {
+        r.clip(kind, "tiny");
+        r.m().set_frame(Some(size));
+        r.m().set_expanded(true);
+        assert!(fit(&mut r, true), "{kind:?} expanding");
+        r.clip(kind, "next");
+        r.m().set_frame(Some(size));
+        assert!(fit(&mut r, true), "{kind:?} stepping while expanded");
+        r.m().set_expanded(false);
+        assert!(fit(&mut r, false), "{kind:?} collapsing");
+    }
+    r.clip(MediaKind::Audio, "tiny.mkv");
+    r.m().set_expanded(true);
+    r.m().promote_to_video();
+    r.m().set_frame(Some([200, 150]));
+    assert!(fit(&mut r, true), "video found while expanded");
+    r.m().set_expanded(false);
+    r.clip(MediaKind::Video, "tiny.mp4");
     r.0.set_viewport((360.0, 600.0), 1.0);
     r.clip(MediaKind::Video, "hd.mp4");
     r.f(2);
@@ -485,6 +521,65 @@ fn seek_volume_cancel_ambient_fit_chapters_drag_promote_and_toggle_a11y() {
     r.0.set_viewport((1000.0, 1000.0), 1.0);
     r.f(4);
     assert!(r.0.state.decode_sizes.len() == 1 && r.0.state.decode_sizes[0][0] > init_dec[0] * 2);
+}
+
+#[test]
+fn an_expanded_player_asks_for_the_expanded_size_and_returns_to_the_drawers() {
+    let mut r = Rig::new();
+    r.0.set_viewport((360.0, 600.0), 1.0);
+    r.clip(MediaKind::Video, "hd.mp4");
+    r.f(2);
+    let init_dec = r.m().decode_size().unwrap();
+    r.m().set_frame(Some(init_dec));
+    r.redraw();
+    r.0.state.decode_sizes.clear();
+    r.0.state.expanded_decodes.clear();
+
+    r.m().set_expanded(true);
+    assert!(r.m().expanded() && r.m().drain_intents().is_empty());
+    r.0.set_viewport((1000.0, 1000.0), 1.0);
+    r.f(4);
+    assert_eq!(r.0.state.expanded_decodes.len(), 1);
+    assert!(r.0.state.decode_sizes.is_empty());
+
+    // On a large screen the picture, and the decode for it, pass the drawer's widest.
+    let first = r.0.state.expanded_decodes[0];
+    r.m().set_frame(Some(first));
+    r.0.set_viewport((2560.0, 1440.0), 1.0);
+    r.redraw();
+    r.f(4);
+    let asked = *r.0.state.expanded_decodes.last().unwrap();
+    let widest = crate::viewers::layout::MAX_CONTENT_WIDTH;
+    assert!(asked[0] as f32 > widest, "asked {asked:?}");
+    assert!(r.rect("media-frame")[2] > widest);
+    assert!(
+        r.rect("media-timeline")[2] <= widest,
+        "the controls keep their width"
+    );
+
+    r.m().set_decode_loaded([3000, 1688]);
+    r.m().set_expanded(false);
+    let back = r.m().drain_intents();
+    assert_eq!(
+        back,
+        [MediaIntent::DecodeSize(time::standard_decode([3000, 1688]))]
+    );
+    assert!(!r.m().expanded());
+}
+
+#[test]
+fn the_decode_request_keeps_its_proportions_within_the_drawers_limit() {
+    assert_eq!(time::decode_request([400.0, 300.0], 2.0, false), [800, 600]);
+    assert_eq!(
+        time::decode_request([4000.0, 300.0], 1.0, false)[0],
+        time::MAX_DECODE_EDGE
+    );
+    assert_eq!(
+        time::decode_request([4000.0, 300.0], 1.0, true)[0],
+        time::MAX_EXPANDED_DECODE_EDGE
+    );
+    assert_eq!(time::standard_decode([3840, 2160]), [1280, 720]);
+    assert_eq!(time::standard_decode([640, 360]), [640, 360]);
 }
 
 #[test]

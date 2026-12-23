@@ -49,6 +49,23 @@ fn anim_webp(w: u32, h: u32, frames: &[([u8; 4], u32)]) -> Vec<u8> {
 }
 
 #[test]
+fn animated_webp_stays_on_the_seek_grid_in_the_expanded_view() {
+    let dir = tempfile::tempdir().expect("dir");
+    let path = dir.path().join("s.webp");
+    std::fs::write(
+        &path,
+        anim_webp(16, 12, &[([255, 0, 0, 255], 500), ([0, 0, 255, 255], 500)]),
+    )
+    .expect("w");
+    let (header, frames, _) = decoded(&path, "640x360:e@60", 30);
+    assert_eq!(
+        (header.fps, header.native_fps, header.start_tick),
+        (30, 30, 30)
+    );
+    assert!(!frames.is_empty() && frames[0].tick == 30);
+}
+
+#[test]
 fn animated_webp_playback_backpressure_rejections_and_riff_chunk_cap() {
     let dir = tempfile::tempdir().expect("dir");
     let short = dir.path().join("s.webp");

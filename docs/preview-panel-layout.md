@@ -57,7 +57,7 @@ Layout constants live in `crates/strata-components/src/preview_drawer/` and
 | Narrow-window hide threshold | 240 px (`DrawerRules::STRATA.hide_below`) |
 | Manual width minimum | one standard column, 300 px (`DrawerRules::STRATA.manual_min`) |
 | Icons and List automatic maximum | 3000 px (`DrawerRules::STRATA.auto_max`) |
-| Image, 3D model, video, PDF, and rendered document content maximum | 1280 px (`preview_drawer::CONTENT_MAX_WIDTH` and `viewers::layout::MAX_CONTENT_WIDTH`), centered in wider previews; PDF zoom scales from it |
+| Image, 3D model, video, PDF, and rendered document content maximum | 1280 px (`preview_drawer::CONTENT_MAX_WIDTH` and `viewers::layout::MAX_CONTENT_WIDTH`), centered in wider previews; PDF zoom scales from it. The expanded player's picture is not held to it |
 | Sidebar rail hysteresis | 24 px (`RAIL_RELEASE_MARGIN` in `crates/strata-app/src/preview/layout.rs`) |
 | Peek sliver of earlier columns | never reserved; whatever the focused column and preview leave |
 
