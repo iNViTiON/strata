@@ -243,7 +243,7 @@
   "Copy / cut selected items": "選択項目をコピー / 切り取り",
   "Copy or move?": "コピーしますか、移動しますか？",
   "Copy path / name": "パス / 名前をコピー",
-  "Copy path / pin a folder (type-to-search off)": "パスをコピー / フォルダーをピン留め（入力検索オフ）",
+  "Copy path / pin a folder (Vim keys, type-to-search off)": "パスをコピー / フォルダーをピン留め（Vim キー、入力検索オフ）",
   "Copy the selection to a folder": "選択項目をフォルダーにコピー",
   "Could not back up %{path}: %{error}": "%{path} をバックアップできませんでした: %{error}",
   "Could not check integration status: %{error}": "連携状態を確認できませんでした: %{error}",
@@ -679,7 +679,7 @@
   "Safe replacement is unavailable at this destination": "この保存先では安全な置き換えを利用できません",
   "Safe replacement is unavailable for this source": "この元の項目では安全な置き換えを利用できません",
   "Safe to remove": "取り外しても安全です",
-  "Same as %{keys} (type-to-search off)": "%{keys} と同じ（入力検索オフ）",
+  "Same as %{keys} (Vim keys, type-to-search off)": "%{keys} と同じ（Vim キー、入力検索オフ）",
   "Save over that file after confirming": "確認後にそのファイルへ上書き保存",
   "Save the files in the current folder": "現在のフォルダーにファイルを保存",
   "Save the name in the current folder": "現在のフォルダーにその名前で保存",
@@ -1233,5 +1233,8 @@
   "%{count} table(s)": "%{count} テーブル",
   "%{name} (view)": "%{name}（ビュー）",
   "Rows %{first}–%{last}": "%{first}～%{last} 行目",
-  "%{size} B page": "ページ %{size} B"
+  "%{size} B page": "ページ %{size} B",
+  "Jump to the file whose name starts with what you type (type-to-search off)": "入力した文字で名前が始まるファイルへジャンプ（入力検索オフ）",
+  "%{keys} while jumping to a name": "名前へジャンプ中に %{keys}",
+  "Next / previous match": "次 / 前の一致"
 }

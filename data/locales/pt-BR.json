@@ -1955,5 +1955,11 @@
   "pt": "pt",
   "Disconnected": "Desconectado",
   "%{location} — Disconnected": "%{location} — Desconectado",
-  "Disconnected. This location is no longer mounted.": "Desconectado. Este local não está mais montado."
+  "Disconnected. This location is no longer mounted.": "Desconectado. Este local não está mais montado.",
+  "Default typing mode": "Modo de digitação padrão",
+  "Vim keys": "Teclas do Vim",
+  "Jump to name": "Ir para o nome",
+  "What letters do while Type to search is off. Vim keys keep h, j, k and l as arrows and start jumping with /; Jump to name jumps to the file whose name starts with what you type.": "O que as letras fazem enquanto “Digite para buscar” está desativado. “Teclas do Vim” mantém h, j, k e l como setas e inicia o salto com /; “Ir para o nome” vai para o arquivo cujo nome começa com o que você digitar.",
+  "Type a name": "Digite um nome",
+  "settings_keywords.typing-mode": "pular salto ir nome prefixo digitação vim teclas hjkl letras"
 }

@@ -40,8 +40,10 @@ impl Shown {
 }
 
 fn firing(command: Command, map: Map, bindings: Vec<Binding>) -> Vec<Binding> {
-    let typing =
-        map == Map::Default && active().is_some_and(|settings| settings.type_to_search_active());
+    let typing = map == Map::Default
+        && active().is_some_and(|settings| {
+            settings.type_to_search_active() || settings.jump_to_name_active()
+        });
     bindings
         .into_iter()
         .filter(|binding| !super::backend::never_fires(map, command, *binding, typing))

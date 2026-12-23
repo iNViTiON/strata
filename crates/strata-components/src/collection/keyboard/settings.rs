@@ -6,6 +6,7 @@ use std::rc::Rc;
 use std::time::Duration;
 
 use super::command::{Command, RangeKind};
+use super::jump::Session;
 use super::keymap::KeyMap;
 
 /// What plain printable keys (no Ctrl, Alt or Super) do when the map doesn't bind them.
@@ -20,6 +21,21 @@ pub enum Letters {
     TypeAhead,
 }
 
+/// What starts a jump to a name: a typed prefix that selects the first entry whose name begins with it, ignoring case and composition.
+///
+/// An open jump reads Escape (ends it, keeping the selection), Backspace, Ctrl+N and Ctrl+P (the next and previous match) and
+/// printable keys ahead of the map, with Space and modifiers passing on; any other key ends it and acts as usual.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+pub enum Jump {
+    /// No jump.
+    #[default]
+    Off,
+    /// `/` starts a jump with an empty prefix, which ends only by a key.
+    Slash,
+    /// `/` does, and so does any other plain printable key but Space, which becomes the prefix's first character and ends the jump after a second without a key.
+    Letters,
+}
+
 /// The keyboard machine's settings.
 #[derive(Clone, Debug, PartialEq)]
 #[non_exhaustive]
@@ -28,7 +44,9 @@ pub struct KeySettings {
     pub map: KeyMap,
     /// What unbound plain printable keys do.
     pub letters: Letters,
-    /// How long after a typed character the next one still extends the type-ahead prefix.
+    /// What starts a jump to a name. It goes before `letters`, and `Letters::TypeAhead` is not reached for the keys it takes.
+    pub jump: Jump,
+    /// How long after a typed character the next one still extends the type-ahead prefix, or a jump begun by a letter stays open.
     pub type_ahead_timeout: Duration,
     /// Whether Left and Right cross row ends, to the previous or next entry, when the geometry has no neighbour that way.
     pub wrap_rows: bool,
@@ -48,6 +66,7 @@ impl Default for KeySettings {
         Self {
             map: KeyMap::default_map(),
             letters: Letters::Pass,
+            jump: Jump::Off,
             type_ahead_timeout: Duration::from_secs(1),
             wrap_rows: false,
             reselects_in_place: false,
@@ -74,6 +93,12 @@ impl KeySettings {
         self
     }
 
+    /// The same settings with `jump`.
+    pub fn jump(mut self, jump: Jump) -> Self {
+        self.jump = jump;
+        self
+    }
+
     /// The same settings, wrapping Left and Right at row ends or not.
     pub fn wrap_rows(mut self, wrap: bool) -> Self {
         self.wrap_rows = wrap;
@@ -87,9 +112,19 @@ impl KeySettings {
     }
 }
 
+/// An open jump to a name, for the host's indicator.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct JumpStatus {
+    /// What was typed, as typed.
+    pub prefix: String,
+    /// Whether an entry's name begins with it. An empty prefix matches.
+    pub matched: bool,
+}
+
 #[derive(Debug, Default)]
 struct Shared {
     range: Cell<Option<RangeKind>>,
+    jump: RefCell<Option<Session>>,
     queue: RefCell<VecDeque<Command>>,
 }
 
@@ -111,6 +146,34 @@ impl KeyHandle {
     /// Ends a 10xer range and keeps what it selected: a step of the host's Escape ladder, or leaving 10xer mode.
     pub fn end_range(&self) -> bool {
         self.0.range.take().is_some()
+    }
+
+    /// The open jump to a name, for its indicator.
+    pub fn jump(&self) -> Option<JumpStatus> {
+        self.0.jump.borrow().as_ref().map(Session::status)
+    }
+
+    /// Whether a jump that ends after a pause is open: the host ticks to see it end.
+    pub fn jump_times_out(&self) -> bool {
+        self.0
+            .jump
+            .borrow()
+            .as_ref()
+            .is_some_and(Session::times_out)
+    }
+
+    /// Whether both handles are one: the keyboard of the same collection.
+    pub fn same_as(&self, other: &KeyHandle) -> bool {
+        Rc::ptr_eq(&self.0, &other.0)
+    }
+
+    /// Ends a jump to a name and keeps the selection: a key that is not the jump's, or leaving the mode.
+    pub fn end_jump(&self) -> bool {
+        self.0.jump.borrow_mut().take().is_some()
+    }
+
+    pub(super) fn with_session<R>(&self, f: impl FnOnce(&mut Option<Session>) -> R) -> R {
+        f(&mut self.0.jump.borrow_mut())
     }
 
     pub(super) fn set_range(&self, range: Option<RangeKind>) {
