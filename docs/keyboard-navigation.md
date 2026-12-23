@@ -365,7 +365,9 @@ where it is and the next play starts at A. **\** clears both marks, and so does 
 while an A–B repeat is set (the button then shows the single-repeat icon). The marks belong to
 the file and are forgotten when you move to another one. These keys can be changed under
 **Settings → Keyboard**, and work the same in the [expanded preview](#expanded-preview). The
-jump back to A is a normal seek, so a brief gap in the audio is possible.
+join from B back to A is seamless in picture and sound, and so is a repeating file's from its
+end to its start. When the span is shorter than the time the next pass takes to get ready (only likely on a
+large clip with keyframes far apart), the last picture is held for the rest of that time.
 
 ## Expanded preview
 

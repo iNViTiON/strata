@@ -36,13 +36,16 @@ impl Stream {
         self.pending_audio.clear();
         self.audio_eos_pending = false;
         if self.playing && self.first_frame {
-            self.anchor = Some((self.now, self.position_us));
+            self.anchor = Some((self.now, self.clock_us()));
             self.last_progress = Some(self.now);
         }
         self.flush_room();
     }
 
     pub(super) fn on_end(&mut self, duration: u64) {
+        if self.meet_file_end(duration) {
+            return;
+        }
         self.handover = None;
         self.end = Some(duration);
         self.audio_eos_pending = self.audio.is_some();
@@ -56,7 +59,9 @@ impl Stream {
         let duration_samples = header.duration_us * media::SAMPLE_RATE / 1_000_000;
         for block in samples.chunks(header.audio_bytes()) {
             let position = self.audio_origin_samples + self.audio_queued_samples;
-            let samples_left = duration_samples.saturating_sub(position);
+            let block_end = position + block.len() as u64 / 4;
+            let limit = self.audio_limit(position, block_end, duration_samples);
+            let samples_left = limit.saturating_sub(position);
             let max_frames = samples_left.min(block.len() as u64 / 4) as usize;
             let trimmed = &block[..max_frames * 4];
             if !trimmed.is_empty() {
@@ -67,6 +72,23 @@ impl Stream {
             }
             self.audio_queued_samples += block.len() as u64 / 4;
         }
+    }
+
+    /// Makes the audio handed on end exactly at output sample `sample`, with silence if
+    /// the decoder's sound ran short of it.
+    pub(super) fn pad_audio_to(&mut self, sample: u64) {
+        if self.audio.is_none() {
+            return;
+        }
+        let queued = self.audio_origin_samples + self.audio_queued_samples;
+        if queued < sample {
+            let silence = vec![0; (sample - queued) as usize * 4];
+            if let Some(history) = &mut self.history {
+                history.push(&silence);
+            }
+            self.push_or_pend_audio(&silence);
+        }
+        self.audio_queued_samples = sample - self.audio_origin_samples;
     }
 
     pub(super) fn push_or_pend_audio(&mut self, block: &[u8]) {
