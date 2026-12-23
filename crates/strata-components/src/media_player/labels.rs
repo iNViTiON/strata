@@ -23,6 +23,16 @@ pub struct Labels {
     pub mute: String,
     /// The mute button's tooltip, `{keys}` the shortcut.
     pub mute_tooltip: String,
+    /// The repeat button's accessible name.
+    pub repeat: String,
+    /// The repeat button's tooltip, `{keys}` the shortcut.
+    pub repeat_tooltip: String,
+    /// The repeat button's name and tooltip while an A-B repeat is set, which it clears.
+    pub repeat_clear: String,
+    pub repeat_clear_tooltip: String,
+    /// The names of the A-B repeat's two handles on the timeline.
+    pub loop_start: String,
+    pub loop_end: String,
     /// The volume slider's name.
     pub volume: String,
     pub video_frame: String,
@@ -60,6 +70,12 @@ impl Default for Labels {
             next_audio_tooltip: "Next audio file ({keys})".into(),
             mute: "Mute / unmute".into(),
             mute_tooltip: "Mute/unmute ({keys})".into(),
+            repeat: "Repeat".into(),
+            repeat_tooltip: "Repeat ({keys})".into(),
+            repeat_clear: "Clear A–B repeat".into(),
+            repeat_clear_tooltip: "Clear A–B repeat ({keys})".into(),
+            loop_start: "Repeat start".into(),
+            loop_end: "Repeat end".into(),
             volume: "Volume".into(),
             video_frame: "Video frame".into(),
             spectrum: "Audio spectrum".into(),

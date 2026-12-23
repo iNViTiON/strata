@@ -7,6 +7,7 @@ use strata_kit::slots::media as slot;
 use super::ambient;
 use super::badges::badges;
 use super::data::{Details, MediaKind};
+use super::keys::MediaCommand;
 use super::state::MediaState;
 use super::time;
 use super::{Emit, commit_after};
@@ -118,6 +119,7 @@ pub(crate) fn video<S: 'static>(
         0.0
     };
     st.slot_inset.set(glow_inset);
+    let repeat_keys = repeat_keys(access, emit.clone());
     layout::section_with_slot(
         key.to_owned(),
         Areas {
@@ -141,6 +143,33 @@ pub(crate) fn video<S: 'static>(
         on_slot,
         look,
     )
+    .on_key(repeat_keys)
+}
+
+/// R, [, ] and \ reach here from whatever in the player has the keys, its buttons included.
+fn repeat_keys<S: 'static>(
+    access: fn(&mut S) -> &mut MediaState,
+    emit: Emit<S>,
+) -> impl Fn(&mut S, &rune::KeyEvent, &mut Tx) -> bool + 'static {
+    move |s: &mut S, k: &rune::KeyEvent, tx: &mut Tx| {
+        let st = access(s);
+        let Some(command) = st.keys().focused_command(k, tx).filter(|command| {
+            matches!(
+                command,
+                MediaCommand::ToggleRepeat
+                    | MediaCommand::MarkLoopStart
+                    | MediaCommand::MarkLoopEnd
+                    | MediaCommand::ClearLoop
+            )
+        }) else {
+            return false;
+        };
+        if !st.command(command) {
+            return false;
+        }
+        commit_after(s, access, &emit, tx);
+        true
+    }
 }
 
 fn badge_row(st: &MediaState, key: &str, look: &Look) -> El {

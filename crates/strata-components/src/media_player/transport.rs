@@ -114,6 +114,49 @@ pub(crate) fn step<S: 'static>(
     .key(format!("{key}-{}", if next { "next" } else { "previous" }))
 }
 
+/// Repeat: on or off, or while an A-B repeat is set the button that clears it.
+pub(crate) fn repeat<S: 'static>(
+    st: &MediaState,
+    access: fn(&mut S) -> &mut MediaState,
+    emit: Emit<S>,
+    key: &str,
+    look: &Look,
+) -> El {
+    let labels = st.labels();
+    let section = st.loop_span().is_some();
+    let command = if section {
+        MediaCommand::ClearLoop
+    } else {
+        MediaCommand::ToggleRepeat
+    };
+    let (name, template) = if section {
+        (&labels.repeat_clear, &labels.repeat_clear_tooltip)
+    } else {
+        (&labels.repeat, &labels.repeat_tooltip)
+    };
+    let tooltip = with_keys(
+        template,
+        st.keys().label(KeyScope::Focused, command).as_deref(),
+    );
+    let icon = if section {
+        IconName::Repeat1
+    } else {
+        IconName::Repeat
+    };
+    with_name_and_tooltip(
+        IconButton::new(look.icon(icon)).variant(IconButtonVariant::Ghost),
+        name.clone(),
+        tooltip,
+    )
+    .on_press(move |s: &mut S, tx: &mut Tx| {
+        access(s).press_repeat();
+        commit_after(s, access, &emit, tx);
+    })
+    .build(&look.accent_icon_kit())
+    .key(format!("{key}-repeat"))
+    .checked(st.repeat() || section)
+}
+
 fn times(st: &MediaState) -> (String, String) {
     let total = st
         .duration()
@@ -155,14 +198,18 @@ pub(crate) fn transport<S: 'static>(
                 .center_y()
                 .child(step(st, access, emit.clone(), key, false, look))
                 .child(play(st, access, emit.clone(), key, look))
-                .child(step(st, access, emit, key, true, look)),
+                .child(step(st, access, emit.clone(), key, true, look)),
         )
-        .child(row().w(0.0).grow(1.0).justify_end().child(time_label(
-            format!("{key}-total"),
-            total,
-            false,
-            look,
-        )))
+        .child(
+            row()
+                .w(0.0)
+                .grow(1.0)
+                .justify_end()
+                .center_y()
+                .gap(look.space.sm)
+                .child(repeat(st, access, emit, key, look))
+                .child(time_label(format!("{key}-total"), total, false, look)),
+        )
 }
 
 pub(crate) fn plain_bar<S: 'static>(

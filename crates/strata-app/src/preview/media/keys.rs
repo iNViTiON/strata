@@ -10,11 +10,13 @@ use strata_components::media_player::{
 use strata_desktop::keys::{
     Active, Binding, Command, Keymap, Map, Modifiers,
     bindings::{
-        MEDIA_MUTE, MEDIA_NEXT, MEDIA_PLAY_PAUSE, MEDIA_PREVIOUS, MEDIA_SEEK_BACK,
-        MEDIA_SEEK_BACK_PAGE, MEDIA_SEEK_END, MEDIA_SEEK_FORWARD, MEDIA_SEEK_FORWARD_PAGE,
-        MEDIA_SEEK_START, MEDIA_VOLUME_DOWN, MEDIA_VOLUME_STEP_DOWN, MEDIA_VOLUME_STEP_UP,
-        MEDIA_VOLUME_UP, TENXER_MEDIA_MUTE, TENXER_MEDIA_NEXT, TENXER_MEDIA_PREVIOUS,
+        MEDIA_LOOP_CLEAR, MEDIA_LOOP_END, MEDIA_LOOP_START, MEDIA_MUTE, MEDIA_NEXT,
+        MEDIA_PLAY_PAUSE, MEDIA_PREVIOUS, MEDIA_REPEAT, MEDIA_SEEK_BACK, MEDIA_SEEK_BACK_PAGE,
+        MEDIA_SEEK_END, MEDIA_SEEK_FORWARD, MEDIA_SEEK_FORWARD_PAGE, MEDIA_SEEK_START,
+        MEDIA_VOLUME_DOWN, MEDIA_VOLUME_STEP_DOWN, MEDIA_VOLUME_STEP_UP, MEDIA_VOLUME_UP,
+        TENXER_MEDIA_MUTE, TENXER_MEDIA_NEXT, TENXER_MEDIA_PREVIOUS,
     },
+    conflicts, registry,
 };
 
 use crate::{App, shell, shortcuts};
@@ -117,6 +119,15 @@ const FOCUSED_ENTRIES: &[Entry] = &[
     Entry::Command(TENXER_MEDIA_NEXT, MediaCommand::Next),
 ];
 
+/// Bound last, and only on keys no other command holds: they give way to any other media
+/// command and to a key rebound to anything else, as `conflicts::yields_to` reports.
+const REPEAT_ENTRIES: &[(Command, MediaCommand)] = &[
+    (MEDIA_REPEAT, MediaCommand::ToggleRepeat),
+    (MEDIA_LOOP_START, MediaCommand::MarkLoopStart),
+    (MEDIA_LOOP_END, MediaCommand::MarkLoopEnd),
+    (MEDIA_LOOP_CLEAR, MediaCommand::ClearLoop),
+];
+
 fn media_keys(keymap: &Keymap, map: Map) -> MediaKeys {
     let mut keys = MediaKeys::new();
     for &(command, media_command) in WINDOW_ENTRIES {
@@ -150,7 +161,23 @@ fn media_keys(keymap: &Keymap, map: Map) -> MediaKeys {
             (command, media_command),
         );
     }
+    for &(command, media_command) in REPEAT_ENTRIES {
+        for &binding in keymap.bindings(map, command) {
+            if !held_by_other(keymap, map, (command, binding)) {
+                bind_binding(&mut keys, KeyScope::Focused, binding, media_command);
+            }
+        }
+    }
     keys
+}
+
+fn held_by_other(keymap: &Keymap, map: Map, mine: (Command, Binding)) -> bool {
+    registry().any(|other| {
+        keymap
+            .bindings(map, other)
+            .iter()
+            .any(|&theirs| conflicts::yields_to(map, mine, (other, theirs)))
+    })
 }
 
 fn bind_command(
@@ -160,11 +187,13 @@ fn bind_command(
     (command, media_command): (Command, MediaCommand),
 ) {
     for &binding in keymap.bindings(map, command) {
-        let Some(chord) = shortcuts::binding_chord(binding) else {
-            continue;
-        };
-        let tolerates = tolerated_mods(binding);
-        keys.bind_tolerating(scope, chord, &tolerates, media_command);
+        bind_binding(keys, scope, binding, media_command);
+    }
+}
+
+fn bind_binding(keys: &mut MediaKeys, scope: KeyScope, binding: Binding, command: MediaCommand) {
+    if let Some(chord) = shortcuts::binding_chord(binding) {
+        keys.bind_tolerating(scope, chord, &tolerated_mods(binding), command);
     }
 }
 
@@ -180,3 +209,6 @@ fn tolerated_mods(binding: Binding) -> Vec<ChordMod> {
     .map(|(_, modifier)| modifier)
     .collect()
 }
+
+#[cfg(test)]
+mod tests;

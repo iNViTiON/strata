@@ -14,6 +14,8 @@ pub enum MediaIntent {
         volume: f32,
         muted: bool,
     },
+    /// Repeat the whole file when it ends, or stop: the host keeps the choice.
+    SetRepeat(bool),
     Step(i8),
     HandOff {
         at: Option<Duration>,
