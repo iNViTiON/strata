@@ -3848,6 +3848,7 @@ dependencies = [
  "serde_json",
  "strata-kit",
  "strata-plugin-ir",
+ "unicode-normalization",
  "unicode-segmentation",
  "unicode-width",
 ]
