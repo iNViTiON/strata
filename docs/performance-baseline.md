@@ -74,3 +74,21 @@ Use these provisional guardrails:
 - Long-lived sessions visiting multiple large directories must keep entry-ID and view caches bounded (pruned between folder/tab transitions).
 
 Record hardware, build profile, graphics driver/compositor, cache state, and notable environmental load whenever replacing baseline tables. Use multiple samples before treating small timing differences as regressions.
+
+## Parked neighbor worker memory
+
+Resident memory of one parked worker from **Preload neighbor previews** (see
+[Neighbor preloading](preview-sandbox.md#neighbor-preloading)), a paused preview
+measured six seconds after its first frame, software decoding:
+
+| | Software, whole process tree (PSS / RSS) | VA-API (host FFmpeg only) |
+| --- | --- | --- |
+| H.264 1080p | +105 / +163 MiB | video FFmpeg 56 / 79 MiB, audio FFmpeg 13 / 36 MiB, GPU-mapped 35 MiB |
+| HEVC 4K | +236 / +284 MiB | video FFmpeg 170 / 193 MiB, audio FFmpeg 12 / 35 MiB, GPU-mapped 114 MiB |
+| VP9 720p | +60 / +91 MiB | |
+| MP3 | +43 / +75 MiB | |
+
+A parked worker uses no CPU beyond a 50 ms wake-up of its reader thread. Reaching
+that state costs 120 to 590 ms of CPU per video. VA-API could not be measured in
+the container image, so that column comes from FFmpeg alone. These figures were
+taken with the previous toolkit; the workers are unchanged.
