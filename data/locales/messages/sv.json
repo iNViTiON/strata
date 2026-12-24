@@ -349,7 +349,7 @@
   "Could not write the download: %{error}": "Kunde inte spara nedladdningen: %{error}",
   "Could not write the symlink target “%{path}”: %{error}": "Kunde inte skriva målet ”%{path}” för den symboliska länken: %{error}",
   "Could not write udiskie configuration: %{error}": "Kunde inte skriva udiskie-konfigurationen: %{error}",
-  "Couldn't check for updates: %{value1} · <a href=\"https://github.com/lgse/strata/releases/latest\">View releases on GitHub</a>": "Kunde inte söka efter uppdateringar: %{value1} · <a href=\"https://github.com/lgse/strata/releases/latest\">Visa utgåvor på GitHub</a>",
+  "Couldn't check for updates: %{value1} · <a href=\"https://github.com/iNViTiON/strata/releases/latest\">View releases on GitHub</a>": "Kunde inte söka efter uppdateringar: %{value1} · <a href=\"https://github.com/iNViTiON/strata/releases/latest\">Visa utgåvor på GitHub</a>",
   "Couldn't install update": "Kunde inte installera uppdateringen",
   "Couldn't install update: %{message}": "Kunde inte installera uppdateringen: %{message}",
   "Couldn't load: %{items}": "Kunde inte läsa in: %{items}",
