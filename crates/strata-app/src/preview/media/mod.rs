@@ -929,6 +929,7 @@ pub(super) fn poll(app: &mut App, clock: f64, tx: &mut Tx) -> bool {
         return false;
     };
     if let Some(stream) = &mut media.stream {
+        media.state.share_marks(|marks| stream.set_marks(marks));
         let frame = stream.advance(clock, tx);
         let held = stream.error() == Some(strata_core::file_activity::HELD_FOR_OPERATION);
         media.show(frame, clock);
@@ -1053,7 +1054,10 @@ fn apply_viewer_intent(
             media.resume_on_unsuspend = false;
             stream.pause(tx.clock());
         }
-        MediaIntent::Seek(to) => stream.seek(to, tx.clock()),
+        MediaIntent::Seek(to) => {
+            media.state.share_marks(|marks| stream.set_marks(marks));
+            stream.seek(to, tx.clock());
+        }
         MediaIntent::DecodeSize(size) => decode(stream, size, false, tx.clock()),
         MediaIntent::DecodeExpandedSize(size) => decode(stream, size, true, tx.clock()),
         MediaIntent::SetVolume { .. }

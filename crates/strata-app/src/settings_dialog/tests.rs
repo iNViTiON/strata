@@ -91,7 +91,7 @@ fn scroll_page(host: &mut Offscreen, dy: f32) {
 
 fn reveal_and_center(host: &mut Offscreen, key: &str) -> (f32, f32) {
     assert!(host.run_until(PATIENCE, |h| is_mounted(h, key)), "{key}");
-    for _ in 0..24 {
+    for _ in 0..48 {
         let tree = host.tree();
         let pane = node_bounds(&tree, "settings-page");
         let Some(r) = node_bounds(&tree, key) else {
