@@ -10,9 +10,19 @@ use std::{
 
 use super::{
     ADDRESS_SPACE_LIMIT_BYTES, FILE_SIZE_LIMIT_BYTES, MAX_OUTPUT_BYTES, MediaPreviewBackend,
-    ParseOperation, PdfRenderSize, TEMPORARY_STORAGE_LIMIT_BYTES, runtime,
+    ParseOperation, TEMPORARY_STORAGE_LIMIT_BYTES, runtime,
 };
 use crate::services::{MediaPreviewSize, ModelRender, ModelRenderPurpose};
+
+/// The size a media decoder is asked for on the helper's command line.
+pub(crate) fn media_size_argument(size: MediaPreviewSize) -> String {
+    let size = size.normalized();
+    if size.expanded {
+        format!("{}x{}:e@{}", size.width, size.height, size.max_fps)
+    } else {
+        format!("{}x{}", size.width, size.height)
+    }
+}
 
 const ARCHITECTURES: [&str; 2] = ["x86_64-linux-gnu", "aarch64-linux-gnu"];
 
@@ -193,8 +203,9 @@ fn model_argument(render: &ModelRender) -> String {
 fn helper_value(operation: &ParseOperation, value: i32) -> String {
     match operation {
         ParseOperation::PreviewPdf(size) => {
-            let size = PdfRenderSize::new(size.width, size.height);
-            format!("{value}:{}x{}", size.width, size.height)
+            let size = size.normalized();
+            let suffix = if size.is_expanded() { ":e" } else { "" };
+            format!("{value}:{}x{}{suffix}", size.width, size.height)
         }
         ParseOperation::PreviewImageAt(edge) => edge.get().to_string(),
         ParseOperation::PreviewModel(render) => model_argument(render),
@@ -251,9 +262,8 @@ impl SandboxCommand<'_> {
     fn push_destination(&self, command: &mut Command) {
         match &self.operation {
             ParseOperation::PreviewMedia(size) | ParseOperation::PreviewAudio(size) => {
-                let size = MediaPreviewSize::new(size.width, size.height);
                 command.arg("/dev/stdout");
-                command.arg(format!("{}x{}", size.width, size.height));
+                command.arg(media_size_argument(*size));
             }
             ParseOperation::AudioPeaks => {
                 command.arg("/dev/stdout");

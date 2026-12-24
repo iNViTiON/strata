@@ -36,7 +36,7 @@ fn render_pdf_page(
     }
     let page_index = requested_page.clamp(0, pages - 1);
     let page = usize::try_from(page_index).unwrap_or(0);
-    let size = PdfRenderSize::new(size.width, size.height);
+    let size = size.normalized();
     let (_, _, max_pixels) = size.image_limits();
     let bounds = (
         f64::from(size.width),
@@ -181,6 +181,11 @@ pub(super) fn pdf_render_request(value: &str) -> Result<(i32, PdfRenderSize), St
     let page = page
         .parse::<i32>()
         .map_err(|_| "Invalid PDF preview page".to_owned())?;
+    let (dimensions, expanded) = match dimensions.split_once(':') {
+        Some((dimensions, "e")) => (dimensions, true),
+        Some(_) => return Err("Invalid PDF preview request".to_owned()),
+        None => (dimensions, false),
+    };
     let (width, height) = dimensions
         .split_once('x')
         .ok_or_else(|| "Invalid PDF preview dimensions".to_owned())?;
@@ -189,7 +194,13 @@ pub(super) fn pdf_render_request(value: &str) -> Result<(i32, PdfRenderSize), St
             .parse::<i32>()
             .map_err(|_| "Invalid PDF preview dimensions".to_owned())
     };
-    Ok((page, PdfRenderSize::new(parse(width)?, parse(height)?)))
+    let (width, height) = (parse(width)?, parse(height)?);
+    let size = if expanded {
+        PdfRenderSize::new_expanded(width, height)
+    } else {
+        PdfRenderSize::new(width, height)
+    };
+    Ok((page, size))
 }
 
 fn open_preview_document(input: &Path, output: &Path) -> Result<Document, String> {

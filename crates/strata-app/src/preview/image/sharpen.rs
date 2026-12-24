@@ -8,7 +8,8 @@ use rune::Tx;
 use strata_components::viewers::viewport::{Mode, ZoomReport};
 use strata_core::model::{FileEntry, LoadHandle};
 use strata_fs::services::{
-    MediaPreviewSize, Preview, PreviewContent, PreviewEvent, PreviewRequest, PreviewRequestId,
+    MediaPreviewSize, Preview, PreviewContent, PreviewDetail, PreviewEvent, PreviewRequest,
+    PreviewRequestId,
 };
 use strata_preview::sandbox::{CoverFormat, ImageRenderEdge, raw_metadata};
 
@@ -39,6 +40,9 @@ pub(in crate::preview) struct Sharpen {
     /// Routes replies to this viewer, not a later one.
     id: u64,
     entry: FileEntry,
+    /// Zooming asks for renders only when the source is on this machine: each one stages a
+    /// remote file again. Presenting the preview larger asks once, whatever the source.
+    zoomable: bool,
     /// The longer side of the source, which no render exceeds.
     source_edge: u32,
     /// The longer side of the texture on screen.
@@ -50,16 +54,16 @@ pub(in crate::preview) struct Sharpen {
 }
 
 impl Sharpen {
-    /// For a local still image with more pixels than its preview shows.
+    /// For a still image with more pixels than its preview shows.
     pub(super) fn new(entry: &FileEntry, source_edge: u32, shown_edge: u32) -> Option<Self> {
         let name = std::path::Path::new(&entry.native_name);
         let still = !strata_fs::services::is_model(entry)
             && CoverFormat::for_name(&entry.native_name).is_none()
             && !raw_metadata::is_raw(name);
-        let local = entry.location.native_path().is_some();
-        (still && local && source_edge > shown_edge).then(|| Sharpen {
+        (still && source_edge > shown_edge).then(|| Sharpen {
             id: NEXT_VIEWER.with(|next| next.replace(next.get().wrapping_add(1))),
             entry: entry.clone(),
+            zoomable: entry.location.native_path().is_some(),
             source_edge,
             shown_edge,
             wanted: None,
@@ -81,11 +85,15 @@ impl Sharpen {
     /// The edge a render at `report`'s level needs, when it is worth asking for: only for a
     /// zoom the user chose, so a fitted preview costs one render however large its pane.
     fn edge_for(&self, report: ZoomReport) -> Option<u32> {
-        if report.mode != Mode::Free {
+        if report.mode != Mode::Free || !self.zoomable {
             return None;
         }
+        self.edge_needing(report.drawn_px[0].max(report.drawn_px[1]).ceil() as u32)
+    }
+
+    /// The edge a render of at least `drawn` pixels needs, when it is worth asking for.
+    fn edge_needing(&self, drawn: u32) -> Option<u32> {
         let cap = self.source_edge.min(ImageRenderEdge::MAX);
-        let drawn = report.drawn_px[0].max(report.drawn_px[1]).ceil() as u32;
         let need = drawn.min(cap);
         let have = self
             .busy
@@ -120,6 +128,21 @@ pub(super) fn zoomed(app: &mut App, report: ZoomReport, tx: &mut Tx) {
     if sharpen.wanted.is_some() {
         tx.wake_after(Duration::from_secs_f64(SETTLE));
     }
+}
+
+/// Once the preview is presented larger than the drawer, asks for a render sharp enough for its
+/// width. It replaces the picture in place, so the zoom and the place in it stay.
+pub(in crate::preview) fn follow_presentation(app: &mut App) {
+    let PreviewDetail::Expanded { width } = app.preview.presentation.detail() else {
+        return;
+    };
+    let Some(edge) = image_mut(app)
+        .and_then(|img| img.sharpen.as_ref())
+        .and_then(|sharpen| sharpen.edge_needing(width.max(0) as u32))
+    else {
+        return;
+    };
+    request(app, edge);
 }
 
 pub(in crate::preview) fn poll(app: &mut App, clock: f64, tx: &mut Tx) -> bool {
