@@ -350,6 +350,23 @@ when released. In
 [10xer mode](10xer-mode.md#preview-keyboard-ownership), the same keys, plus
 **Up/Down** for volume, work whenever the media preview owns the keys.
 
+**R** turns repeat on or off for video and audio: a file that reaches its end then starts
+again instead of stopping. The choice is saved, applies to every preview window and follows
+you from file to file. To repeat only a stretch, play to where it should begin and press **[**
+(the A mark), then to where it should end and press **]** (the B mark). Both marks show on the
+timeline as handles over a tinted span; drag a handle with the pointer, or press **[** or **]**
+again at a new playhead position to move it (assistive tools can step a handle by 5 s). A can never pass B, and the two
+stay at least half a second apart: dragging one into the other stops it there, and marking a point
+too close to the other mark forgets the other mark. While playback runs forward through B it seeks
+back to A. Seeking past B by hand, with a key or the timeline, is respected: playback goes on
+until it is carried back inside. Marking or moving B so that the playhead is left at or past it
+starts the repeat at once (a dragged handle does so when released); while paused the playhead stays
+where it is and the next play starts at A. **\** clears both marks, and so does pressing the repeat button
+while an A–B repeat is set (the button then shows the single-repeat icon). The marks belong to
+the file and are forgotten when you move to another one. These keys can be changed under
+**Settings → Keyboard**, and work the same in the [expanded preview](#expanded-preview). The
+jump back to A is a normal seek, so a brief gap in the audio is possible.
+
 ## Expanded preview
 
 **Shift+Space** enlarges the quick preview over the window; press it again, or **Esc**, to return to the
@@ -385,6 +402,7 @@ While the view is expanded it owns the keyboard, and keys meant for the hidden l
 | **+** / **−**, **0** | Zoom an image or a PDF in or out, or back to fit |
 | **Page Up/Down, Home, End** | Scroll a document |
 | **M** | Mute or unmute video and audio |
+| **R**, **[**, **]**, **\\** | Repeat on or off; mark the start or end of an A–B repeat; clear it |
 
 **Settings → General → Expanded preview → Hold Shift to control the preview** is on by default. Turn it off
 to swap the two roles: plain arrows control the preview and Shift+arrows change file. Controlling the preview means:

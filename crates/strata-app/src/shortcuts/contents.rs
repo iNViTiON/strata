@@ -459,6 +459,21 @@ pub(super) const MEDIA: &[Shortcut] = &[
         "Volume up / down",
     ),
     row(One(MEDIA_MUTE.shown()), "Mute / unmute"),
+    within(
+        "%{keys} in media",
+        One(MEDIA_REPEAT.shown()),
+        "Repeat on / off",
+    ),
+    within(
+        "%{keys} in media",
+        Any(shown![MEDIA_LOOP_START, MEDIA_LOOP_END]),
+        "Mark the start / end of an A–B repeat",
+    ),
+    within(
+        "%{keys} in media",
+        One(MEDIA_LOOP_CLEAR.shown()),
+        "Clear the A–B repeat",
+    ),
     row(
         Any(shown![MEDIA_PREVIOUS, MEDIA_NEXT]),
         "Previous / next file of the same type",

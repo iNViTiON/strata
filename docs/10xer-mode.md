@@ -152,6 +152,7 @@ every other key is typed or edits the text.
 | **0** | Swallowed | Swallowed | Typed | Seek to the start |
 | **+** / **=** / **-** | Swallowed | Swallowed | Typed | Volume up / down |
 | **m** | Swallowed | Swallowed | Typed | Mute / unmute |
+| **r** / **[** / **]** / **\\** | Swallowed | Swallowed | Typed | Repeat on / off; mark the start / end of an A–B repeat; clear it |
 | **<** / **>** | Swallowed | Swallowed | Typed | Previous / next file of the same type in the listing; playback continues |
 | **J** / **K** | Scroll | Scroll | Typed | Swallowed |
 | **Shift+Tab** | Return to the listing | Return to the listing | Return to the listing | Return to the listing |

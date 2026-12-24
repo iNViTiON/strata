@@ -329,6 +329,8 @@ icon_names! {
     VolumeMute = "volume_mute" => line!(r#"<path d="M2.5 6v4H5l3.5 3V3L5 6z"/><path d="M10.5 6.5l3 3M13.5 6.5l-3 3"/>"#),
     /// Repeat or loop playback.
     Repeat = "repeat" => line!(r#"<path d="M3 7.5V6.5a2 2 0 0 1 2-2h8M11 2.5l2 2-2 2"/><path d="M13 8.5v1a2 2 0 0 1-2 2H3M5 13.5l-2-2 2-2"/>"#),
+    /// Repeat one section or file: the repeat arrows with a one.
+    Repeat1 = "repeat_1" => line!(r#"<path d="M3 7.5V6.5a2 2 0 0 1 2-2h8M11 2.5l2 2-2 2"/><path d="M13 8.5v1a2 2 0 0 1-2 2H3M5 13.5l-2-2 2-2"/><path d="M7.3 6.7H8v2.7"/>"#),
     /// Full screen.
     Fullscreen = "fullscreen" => line!(r#"<path d="M2.5 6V2.5H6M10 2.5h3.5V6M13.5 10v3.5H10M6 13.5H2.5V10"/>"#),
 
