@@ -167,6 +167,7 @@ fn request(app: &mut App, edge: u32) {
             1,
         ),
         image_edge: Some(ImageRenderEdge::new(edge)),
+        detail: Default::default(),
         model_palette: Default::default(),
         model_view: Default::default(),
         archive_password: None,

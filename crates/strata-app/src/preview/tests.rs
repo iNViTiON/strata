@@ -91,6 +91,7 @@ mod media_tenxer;
 mod model;
 mod pdf;
 mod plugins;
+mod presentation;
 mod provider;
 mod relative_date;
 mod route;
