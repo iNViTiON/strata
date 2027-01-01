@@ -171,10 +171,10 @@ keeps their revisions), runs `nix flake lock` to verify the result and continues
 the rebase. Every other conflict opens the issue as before.
 
 Keep fork-only changes in new files where possible. The upstream files touched
-are `flake.nix` (the `rust-overlay` input, the `devShells` output and the
-fork's package, all delegating to `nix/`), `flake.lock` and one `.gitignore`
-line (`/.direnv/`). `package.nix` is never edited, so upstream's packaging
-changes arrive without conflicts.
+are `flake.nix` (the `rust-overlay` input, the `devShells` output, the fork's
+package and its overlay, all delegating to `nix/`, and the cache in
+`nixConfig`), `flake.lock` and one `.gitignore` line (`/.direnv/`). `package.nix` is never edited, so upstream's
+packaging changes arrive without conflicts.
 
 ## Releases
 
@@ -197,9 +197,9 @@ fetchable after `release` is force-pushed.
   launcher prefers;
 - `rarSupport = true`; UnRAR is statically linked and unfree, and the flake
   allows unfree for `strata` only;
-- the updater stays disabled (`STRATA_UPDATER=disabled`, upstream's default
-  for the package), as do the runtime integration installers
-  (`STRATA_INTEGRATIONS=package`).
+- the updater is disabled (`STRATA_UPDATER=disabled`): upstream's package
+  reports new versions from upstream's `stable` branch, not from this fork; so
+  are the runtime integration installers (`STRATA_INTEGRATIONS=package`).
 
 It is a plain `rustPlatform` build from `Cargo.lock` (no `cargoHash`, no crane,
 no separate dependency derivation), with Rune and its forks fetched as git
@@ -379,8 +379,8 @@ upstreamed) points the updater, its Settings links and `install.sh` at this
 fork, has `install.sh` accept the nightly tags, and makes Nightly the default
 update channel, since the fork publishes nothing else. Users coming from an
 upstream install keep their saved channel and must choose Nightly once in
-Settings. The Nix package ignores all of this: its install-source marker
-disables the updater.
+Settings. The Nix package ignores all of this: it is built without the
+updater.
 
 ### Signed releases
 

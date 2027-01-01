@@ -195,6 +195,17 @@ jobs:
           name: invition
           skipPush: true
 
+      # The fat-LTO link of `strata` peaks near 19 GB, more than a standard runner
+      # has; without swap the runner is shut down mid-link.
+      - name: Add swap for the release link
+        run: |
+          free -h
+          sudo fallocate -l 8G /release.swap
+          sudo chmod 600 /release.swap
+          sudo mkswap /release.swap
+          sudo swapon /release.swap
+          free -h
+
       - name: Build the package and its integration files
         env:
           SYSTEM: ${{ matrix.system }}
@@ -298,8 +309,8 @@ jobs:
         with:
           key: fork-release-${{ matrix.target }}
 
-      # The fat-LTO link of `strata` peaks near 15 GB, about all the RAM of a standard
-      # runner; without swap the runner is shut down mid-link.
+      # The fat-LTO link of `strata` peaks near 19 GB, more than a standard runner
+      # has; without swap the runner is shut down mid-link.
       - name: Add swap for the release link
         run: |
           free -h
