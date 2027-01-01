@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 
 pub(crate) mod levels;
+mod marks;
 
 use rune::{Color, Cursor, Cx, Drag, El, KeyEvent, Phase, Shape, Tx, WheelEvent, canvas, el};
 use strata_kit::look::Look;
@@ -115,6 +116,7 @@ pub(crate) fn timeline<S: 'static>(
                 commit_after(s, access, &emit, tx);
             }
         });
+    let marks = marks::marks(st, access, &emit, key, (w, h), look);
     if plain {
         e = e.on_wheel(move |s: &mut S, w: WheelEvent, tx: &mut Tx| {
             let taken = access(s).wheel(w.dy, w.precise);
@@ -125,9 +127,9 @@ pub(crate) fn timeline<S: 'static>(
             }
             taken
         });
-        return e.children(plain_parts(st, key, w, look));
+        return e.children(plain_parts(st, key, w, look)).children(marks);
     }
-    e.children(wave_parts(st, key, w, h, look))
+    e.children(wave_parts(st, key, w, h, look)).children(marks)
 }
 
 fn hidden(e: El) -> El {

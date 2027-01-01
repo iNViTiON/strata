@@ -32,6 +32,13 @@ pub enum MediaCommand {
     Next,
     /// Open in the default player (video).
     HandOff,
+    /// Repeat the file at its end, or stop there.
+    ToggleRepeat,
+    /// Mark the start (A) or the end (B) of an A-B repeat at the playhead.
+    MarkLoopStart,
+    MarkLoopEnd,
+    /// Forget the A-B repeat.
+    ClearLoop,
 }
 
 /// Where a binding applies.
@@ -161,7 +168,18 @@ impl MediaKeys {
             .bind(Focused, key(ChordKey::Up), VolumeUp)
             .bind(Focused, key(ChordKey::Down), VolumeDown)
             .bind(Focused, key(ChordKey::Enter), HandOff);
+        m.bind_repeat_keys();
         m
+    }
+
+    /// Repeat and the A-B marks, bound after every other command so they yield on a shared key.
+    fn bind_repeat_keys(&mut self) -> &mut Self {
+        use KeyScope::Focused;
+        use MediaCommand::*;
+        self.bind(Focused, key(ChordKey::Char('r')), ToggleRepeat)
+            .bind(Focused, key(ChordKey::Char('[')), MarkLoopStart)
+            .bind(Focused, key(ChordKey::Char(']')), MarkLoopEnd)
+            .bind(Focused, key(ChordKey::Char('\\')), ClearLoop)
     }
 
     /// Strata's 10xer map: the default map plus plain `m`, `<` and `>`.
@@ -169,11 +187,16 @@ impl MediaKeys {
         use KeyScope::{Focused, Window};
         use MediaCommand::*;
         let mut m = MediaKeys::default_map();
-        m.bind(Focused, key(ChordKey::Char('m')), Mute)
+        m.unbind(ToggleRepeat)
+            .unbind(MarkLoopStart)
+            .unbind(MarkLoopEnd)
+            .unbind(ClearLoop)
+            .bind(Focused, key(ChordKey::Char('m')), Mute)
             .bind(Focused, key(ChordKey::Char('<')), Previous)
             .bind(Focused, key(ChordKey::Char('>')), Next)
             .bind(Window, key(ChordKey::Char('<')), Previous)
-            .bind(Window, key(ChordKey::Char('>')), Next);
+            .bind(Window, key(ChordKey::Char('>')), Next)
+            .bind_repeat_keys();
         m
     }
 
