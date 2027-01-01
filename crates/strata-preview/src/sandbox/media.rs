@@ -125,6 +125,11 @@ impl Session {
         Self::spawn(source, start_tick, slot)
     }
 
+    /// Whether a player's decoder could start and still leave a slot for another player.
+    pub fn spare_available() -> bool {
+        ACTIVE_WORKERS.load(Ordering::Acquire) + 1 < MAX_WORKERS
+    }
+
     pub fn preload_available() -> bool {
         PRELOAD_WORKERS.load(Ordering::Acquire) < MAX_PRELOAD_WORKERS
     }

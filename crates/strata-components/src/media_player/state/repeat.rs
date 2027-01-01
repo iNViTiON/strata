@@ -32,6 +32,13 @@ impl MediaState {
         (self.loop_start, self.loop_end)
     }
 
+    /// Hands the marks to whatever plays ahead of them, unless a drag still holds one.
+    pub fn share_marks(&self, take: impl FnOnce((Option<Duration>, Option<Duration>))) {
+        if self.mark_drag.is_none() {
+            take(self.loop_marks());
+        }
+    }
+
     /// Marks the playhead as the start or end of the A-B repeat. A mark that would leave
     /// the span shorter than the least it takes forgets the other one instead.
     pub fn mark_loop(&mut self, mark: LoopMark) -> bool {

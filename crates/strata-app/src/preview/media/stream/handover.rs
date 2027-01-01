@@ -127,6 +127,13 @@ impl Stream {
         {
             return true;
         }
+        if self.is_jumping() {
+            // Taken up once playback is there (`jump`).
+            self.source.size = size;
+            self.resized_at = None;
+            self.jumps.size_owed = true;
+            return true;
+        }
         if !self.can_hand_over() {
             return false;
         }
@@ -142,6 +149,7 @@ impl Stream {
 
     fn can_hand_over(&self) -> bool {
         self.playing
+            && !self.is_jumping()
             && self.first_frame
             && self.end.is_none()
             && !self.dormant
@@ -195,6 +203,7 @@ impl Stream {
             return;
         };
         if !self.can_hand_over() {
+            self.jumps.size_owed = self.is_jumping();
             self.restart_for_size_if_paused();
             return;
         }
