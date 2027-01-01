@@ -9,20 +9,21 @@ use super::{
         EXPAND_PREVIEW, EXTEND_DOWN, EXTEND_LEFT, EXTEND_PAGE_DOWN, EXTEND_PAGE_UP, EXTEND_RIGHT,
         EXTEND_TO_FIRST, EXTEND_TO_LAST, EXTEND_UP, EXTRACT_PICKED, FILTER, FILTER_SLASH,
         FIND_IN_PREVIEW, FOCUS_NEXT, FOCUS_PREVIOUS, GO_PROMPT, HIDDEN_FILES, HISTORY_BACK,
-        HISTORY_FORWARD, HOME_FOLDER, HOME_KEY, JUMP_TO_FOLDER, LEFT, LOCATION, MEDIA_MUTE,
-        MEDIA_NEXT, MEDIA_PLAY_PAUSE, MEDIA_PREVIOUS, MEDIA_SEEK_BACK, MEDIA_SEEK_BACK_PAGE,
-        MEDIA_SEEK_END, MEDIA_SEEK_FORWARD, MEDIA_SEEK_FORWARD_PAGE, MEDIA_SEEK_START,
-        MEDIA_VOLUME_DOWN, MEDIA_VOLUME_STEP_DOWN, MEDIA_VOLUME_STEP_UP, MEDIA_VOLUME_UP,
-        MOVE_TO_TRASH, NEW_FOLDER, NEW_FOLDER_WITH_SELECTION, OPEN_CONTAINING_FOLDER,
-        OPEN_IN_NEW_TAB, OPEN_IN_NEW_WINDOW, OPEN_SHELF, PAGE_DOWN, PAGE_DOWN_KEY, PAGE_UP,
-        PAGE_UP_KEY, PARENT_FOLDER, PASTE, PDF_ZOOM_RESET, PIN_NUMBERS, PREVIEW, PREVIOUS_MATCH,
-        PROPERTIES, REDO, REFERENCE, REFERENCE_CATEGORIES, REFERENCE_LIST, REFERENCE_SEARCH,
-        REFRESH, RENAME, RIGHT, SCROLL_PREVIEW_DOWN, SCROLL_PREVIEW_UP, SEARCH, SELECT_ALL,
-        SELECTION_TOGGLE, SETTINGS, SIDEBAR, SIDEBAR_FOCUS, SPACE, TAB_CHORD_NUMBERS, TAB_CLOSE,
-        TAB_MOVE_LEFT, TAB_MOVE_RIGHT, TAB_NEW, TAB_NEXT, TAB_NUMBERS, TAB_PREVIOUS, TAB_REOPEN,
-        TENXER_DELETE_CONFIRM, TENXER_MEDIA_MUTE, TENXER_MEDIA_NEXT, TENXER_MEDIA_PREVIOUS,
-        TENXER_MODE, TERMINAL, TEXT_LARGER, TEXT_RESET, TEXT_SMALLER, THUMBNAILS_LARGER,
-        THUMBNAILS_RESET, THUMBNAILS_SMALLER, UNDO, UP, VIEW_COLUMNS, VIEW_ICONS, VIEW_LIST,
+        HISTORY_FORWARD, HOME_FOLDER, HOME_KEY, JUMP_TO_FOLDER, LEFT, LOCATION, MEDIA_LOOP_CLEAR,
+        MEDIA_LOOP_END, MEDIA_LOOP_START, MEDIA_MUTE, MEDIA_NEXT, MEDIA_PLAY_PAUSE, MEDIA_PREVIOUS,
+        MEDIA_REPEAT, MEDIA_SEEK_BACK, MEDIA_SEEK_BACK_PAGE, MEDIA_SEEK_END, MEDIA_SEEK_FORWARD,
+        MEDIA_SEEK_FORWARD_PAGE, MEDIA_SEEK_START, MEDIA_VOLUME_DOWN, MEDIA_VOLUME_STEP_DOWN,
+        MEDIA_VOLUME_STEP_UP, MEDIA_VOLUME_UP, MOVE_TO_TRASH, NEW_FOLDER,
+        NEW_FOLDER_WITH_SELECTION, OPEN_CONTAINING_FOLDER, OPEN_IN_NEW_TAB, OPEN_IN_NEW_WINDOW,
+        OPEN_SHELF, PAGE_DOWN, PAGE_DOWN_KEY, PAGE_UP, PAGE_UP_KEY, PARENT_FOLDER, PASTE,
+        PDF_ZOOM_RESET, PIN_NUMBERS, PREVIEW, PREVIOUS_MATCH, PROPERTIES, REDO, REFERENCE,
+        REFERENCE_CATEGORIES, REFERENCE_LIST, REFERENCE_SEARCH, REFRESH, RENAME, RIGHT,
+        SCROLL_PREVIEW_DOWN, SCROLL_PREVIEW_UP, SEARCH, SELECT_ALL, SELECTION_TOGGLE, SETTINGS,
+        SIDEBAR, SIDEBAR_FOCUS, SPACE, TAB_CHORD_NUMBERS, TAB_CLOSE, TAB_MOVE_LEFT, TAB_MOVE_RIGHT,
+        TAB_NEW, TAB_NEXT, TAB_NUMBERS, TAB_PREVIOUS, TAB_REOPEN, TENXER_DELETE_CONFIRM,
+        TENXER_MEDIA_MUTE, TENXER_MEDIA_NEXT, TENXER_MEDIA_PREVIOUS, TENXER_MODE, TERMINAL,
+        TEXT_LARGER, TEXT_RESET, TEXT_SMALLER, THUMBNAILS_LARGER, THUMBNAILS_RESET,
+        THUMBNAILS_SMALLER, UNDO, UP, VIEW_COLUMNS, VIEW_ICONS, VIEW_LIST,
     },
     digit_value, direct_commands, registry,
 };
@@ -296,9 +297,41 @@ pub enum Outcome {
     Either,
 }
 
+/// Whether a repeat command's `mine` binding gives way to `theirs` where a media preview has
+/// the keys, so the other command still acts there.
+///
+/// It yields to every other media command, and, when the repeat key is a shipped default, to
+/// a key the user bound to any other command, which worked before repeat took the key.
+pub fn yields_to(map: Map, mine: (Command, Binding), theirs: (Command, Binding)) -> bool {
+    let ((command, binding), (other, other_binding)) = (mine, theirs);
+    let (binding, other_binding) = (binding.normalized(), other_binding.normalized());
+    let reads_with_media = matches!(
+        Place::of(other, map),
+        Place::Top(Scope::Window | Scope::Preview)
+    );
+    if !REPEAT.contains(&command)
+        || REPEAT.contains(&other)
+        || no_path(other, map)
+        || !reads_with_media
+        || !overlaps(binding, other_binding)
+    {
+        return false;
+    }
+    MEDIA.contains(&other)
+        || WINDOW_MEDIA.contains(&other)
+        || (command.defaults(map).contains(&binding)
+            && !other.defaults(map).contains(&other_binding))
+}
+
 /// The outcome of `command` and `other` both holding `binding` in `map`.
 pub fn duplicate_outcome(map: Map, command: Command, binding: Binding, other: Command) -> Outcome {
     let binding = binding.normalized();
+    if yields_to(map, (command, binding), (other, binding)) {
+        return Outcome::Loses;
+    }
+    if yields_to(map, (other, binding), (command, binding)) {
+        return Outcome::Wins;
+    }
     let side = |command| Side {
         command,
         place: Place::of(command, map),
@@ -372,6 +405,10 @@ const SCOPES: &[(Command, Scope)] = &[
     (MEDIA_SEEK_END, Scope::Preview),
     (MEDIA_VOLUME_STEP_UP, Scope::Preview),
     (MEDIA_VOLUME_STEP_DOWN, Scope::Preview),
+    (MEDIA_REPEAT, Scope::Preview),
+    (MEDIA_LOOP_START, Scope::Preview),
+    (MEDIA_LOOP_END, Scope::Preview),
+    (MEDIA_LOOP_CLEAR, Scope::Preview),
     (FIND_IN_PREVIEW, Scope::Preview),
     (EXTRACT_PICKED, Scope::Preview),
     (PDF_ZOOM_RESET, Scope::Preview),
@@ -386,7 +423,7 @@ const SCOPES: &[(Command, Scope)] = &[
 ];
 
 /// Preview commands only a media preview runs.
-const MEDIA: [Command; 9] = [
+const MEDIA: [Command; 13] = [
     TENXER_MEDIA_MUTE,
     TENXER_MEDIA_PREVIOUS,
     TENXER_MEDIA_NEXT,
@@ -396,6 +433,30 @@ const MEDIA: [Command; 9] = [
     MEDIA_SEEK_END,
     MEDIA_VOLUME_STEP_UP,
     MEDIA_VOLUME_STEP_DOWN,
+    MEDIA_REPEAT,
+    MEDIA_LOOP_START,
+    MEDIA_LOOP_END,
+    MEDIA_LOOP_CLEAR,
+];
+
+/// Media commands that run from the window too, and so also while a media preview has the keys.
+const WINDOW_MEDIA: [Command; 8] = [
+    MEDIA_PLAY_PAUSE,
+    MEDIA_SEEK_BACK,
+    MEDIA_SEEK_FORWARD,
+    MEDIA_VOLUME_UP,
+    MEDIA_VOLUME_DOWN,
+    MEDIA_MUTE,
+    MEDIA_PREVIOUS,
+    MEDIA_NEXT,
+];
+
+/// Repeat and the A-B marks, which the media timeline reads after every other media command.
+const REPEAT: [Command; 4] = [
+    MEDIA_REPEAT,
+    MEDIA_LOOP_START,
+    MEDIA_LOOP_END,
+    MEDIA_LOOP_CLEAR,
 ];
 
 const LISTING_TOO: [Command; 2] = [TENXER_MEDIA_PREVIOUS, TENXER_MEDIA_NEXT];

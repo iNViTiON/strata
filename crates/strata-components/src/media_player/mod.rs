@@ -29,7 +29,7 @@ pub use data::{Art, AudioTags, Chapter, Clip, Details, MediaError, MediaKind};
 pub use intent::MediaIntent;
 pub use keys::{KeyScope, MediaBinding, MediaCommand, MediaKeys, Seek};
 pub use labels::Labels;
-pub use state::{GROW_INTERVAL, MediaState, STAND_IN_FADE};
+pub use state::{GROW_INTERVAL, LoopMark, MediaState, STAND_IN_FADE};
 pub use storyboard::{Sheet, Storyboard};
 pub use timeline::levels::Levels;
 

@@ -79,6 +79,16 @@ pub fn waveform_unplayed(look: &Look) -> Color {
         .unwrap_or_else(|| fade(look, look.kit.c.text_muted, 0.45))
 }
 
+/// The span between an A-B repeat's marks: the accent at 22 %.
+pub fn loop_span(look: &Look) -> Color {
+    fade(look, accent(look), 0.22)
+}
+
+/// An A-B repeat's marks: the accent.
+pub fn loop_mark(look: &Look) -> Color {
+    accent(look)
+}
+
 pub fn waveform_hover(look: &Look) -> Color {
     look.slots
         .media

@@ -12,6 +12,8 @@ pub const VOLUME_PAGE: f32 = 0.2;
 pub const SEEK_STEP: Duration = Duration::from_secs(5);
 /// A seek page: Strata's `MEDIA_SEEK_PAGE_US`.
 pub const SEEK_PAGE: Duration = Duration::from_secs(30);
+/// The least an A-B repeat spans, so its two marks never meet.
+pub const MIN_LOOP: Duration = Duration::from_millis(500);
 /// Hand-off keeps the position only this far from either end: `HANDOFF_MARGIN_US`.
 pub const HANDOFF_MARGIN: Duration = Duration::from_secs(1);
 /// The largest decode edge, in device pixels: `MediaPreviewSize::MAX_EDGE`.

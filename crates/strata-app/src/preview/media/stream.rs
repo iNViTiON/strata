@@ -381,6 +381,11 @@ impl Stream {
         self.looped = looped;
     }
 
+    #[cfg(test)]
+    pub(super) fn is_looping(&self) -> bool {
+        self.looped
+    }
+
     pub(super) fn retain_played_audio(&mut self) {
         self.history.get_or_insert_with(PcmHistory::default);
     }

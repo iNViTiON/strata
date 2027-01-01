@@ -139,6 +139,7 @@ pub(super) const fn index(name: IconName) -> usize {
         IconName::Volume => i::STRATA_VOLUME_2,
         IconName::VolumeMute => i::STRATA_VOLUME_X,
         IconName::Repeat => i::STRATA_KIT_REPEAT,
+        IconName::Repeat1 => i::STRATA_KIT_REPEAT_1,
         IconName::Fullscreen => i::STRATA_MAXIMIZE,
 
         // Viewers.
