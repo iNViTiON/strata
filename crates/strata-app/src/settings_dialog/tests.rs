@@ -84,11 +84,22 @@ fn scrolls_with_page(host: &Offscreen, key: &str) -> bool {
         !el.exiting && el.key.as_deref() == Some(key) && el.path.contains("/settings-page/")
     })
 }
+fn scroll_page(host: &mut Offscreen, dy: f32) {
+    let pane = node_bounds(&host.tree(), "settings-page").unwrap_or([0.0, 0.0, 1200.0, 760.0]);
+    host.runtime()
+        .wheel(pane[0] + pane[2] - 8.0, pane[1] + pane[3] / 2.0, dy);
+    idle(host);
+}
+
 fn reveal_and_center(host: &mut Offscreen, key: &str) -> (f32, f32) {
     assert!(host.run_until(PATIENCE, |h| is_mounted(h, key)), "{key}");
     for _ in 0..48 {
         let tree = host.tree();
-        let r = node_bounds(&tree, key).expect("node bounds");
+        let Some(r) = node_bounds(&tree, key) else {
+            // Far enough below the page that the tree leaves it out: scroll toward it.
+            scroll_page(host, -160.0);
+            continue;
+        };
         let pane = node_bounds(&tree, "settings-page").filter(|_| scrolls_with_page(host, key));
         let visible = pane.is_none_or(|[_, py, _, ph]| r[1] >= py && r[1] + r[3] <= py + ph);
         if r[2] > 0.0 && r[3] > 0.0 && visible {
@@ -427,6 +438,8 @@ fn run_live_sync(mut host: Offscreen) {
         host.app().preview.media_backend(),
         MediaPreviewBackend::VaApi
     );
+    // Room below the toggle for its option list, which opens downward.
+    scroll_page(&mut host, -240.0);
     click(&mut host, "settings-choice-video-backend-toggle");
     click(&mut host, "settings-choice-video-backend-opt-2");
     assert_eq!(

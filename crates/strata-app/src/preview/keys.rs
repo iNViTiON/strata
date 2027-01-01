@@ -19,7 +19,8 @@ use crate::{
 };
 
 const DIVIDER_KEY: Binding = Binding::plain(DesktopKey::F8);
-const PREVIEW_IGNORED: Modifiers = Modifiers::SHIFT_MASK.union(Modifiers::SUPER_MASK);
+/// Shift+Space is the expanded preview's, so only Super is let through.
+const PREVIEW_IGNORED: Modifiers = Modifiers::SUPER_MASK;
 /// What 10xer's Shift+Tab out of the preview ignores (`leave_or_close_preview`).
 const RETURN_IGNORED: Modifiers = Modifiers::CONTROL_MASK
     .union(Modifiers::ALT_MASK)
@@ -51,6 +52,8 @@ fn reset_zoom(app: &mut App, _: &Call<'_>, tx: &mut Tx) -> Outcome {
 }
 
 pub(super) const COMMANDS: &[Action<App>] = &[
+    super::expanded::WHILE_OPEN,
+    super::expanded::EXPAND,
     ZOOM_RESET,
     super::transport::PLAY_PAUSE,
     super::transport::SEEK_BACK,
