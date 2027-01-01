@@ -177,6 +177,7 @@ pub(super) fn rerender(app: &mut App) -> bool {
             1,
         ),
         image_edge: None,
+        detail: Default::default(),
         model_palette: palette,
         model_view: Default::default(),
         archive_password: None,

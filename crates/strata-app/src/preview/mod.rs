@@ -30,6 +30,7 @@ mod pdf;
 mod pictures;
 mod plugin;
 mod plugin_load;
+mod presentation;
 mod raw;
 mod route;
 mod session;
@@ -70,6 +71,7 @@ pub(crate) struct Preview {
     raw: raw::RawSection,
     header: HeaderInfo,
     loader: Loader,
+    presentation: presentation::Presentation,
     document_view: DocumentView,
     enabled: bool,
     reserve_columns: bool,
@@ -460,6 +462,7 @@ impl Part for Preview {
             raw: raw::RawSection::default(),
             header: HeaderInfo::default(),
             loader,
+            presentation: presentation::Presentation::default(),
             document_view: DocumentView::Rendered,
             enabled: false,
             reserve_columns: true,
