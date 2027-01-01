@@ -31,6 +31,7 @@ fn run(name: &str, f: impl FnOnce(Offscreen)) {
     hosted(MODULE, name, f);
 }
 
+#[track_caller]
 fn wait(h: &mut Offscreen, f: impl Fn(&Offscreen) -> bool) {
     assert!(h.run_until(PATIENCE, f));
 }
@@ -457,6 +458,7 @@ fn customizations_follow_rename_move_trash_restore_and_delete() {
             });
             idle(&mut host);
 
+            // The disk changes before the app hears that the operation ended, so wait for both.
             let wait_listed = |h: &mut Offscreen, path: &Path, gone: Option<&Path>| {
                 wait(h, |h| {
                     let id = shell::id_of(h.app(), &Location::local(path));
@@ -466,6 +468,7 @@ fn customizations_follow_rename_move_trash_restore_and_delete() {
                             .columns
                             .listing(0)
                             .is_some_and(|c| c.index_of(id).is_some())
+                        && saved(h, path).0.is_some()
                 });
                 idle(h);
             };
@@ -521,9 +524,10 @@ fn customizations_follow_rename_move_trash_restore_and_delete() {
             // Trash clears, Undo restores parent, descendant, and rendered row; Shift+Delete clears permanently.
             select_row(&mut host, 0, &Location::local(&moved));
             press(&mut host, Key::Delete, Mods::default());
-            wait(&mut host, |_| !moved.exists());
+            wait(&mut host, |h| {
+                !moved.exists() && saved(h, &moved) == (None, None)
+            });
             idle(&mut host);
-            assert_eq!(saved(&host, &moved), (None, None));
             press(&mut host, Key::Command('z'), ctrl());
             wait_listed(&mut host, &moved, None);
             assert_eq!(
@@ -561,9 +565,10 @@ fn customizations_follow_rename_move_trash_restore_and_delete() {
                     .any(|e| !e.exiting && matches!(e.role, "dialog" | "alert-dialog"))
             });
             press(&mut host, Key::Enter, Mods::default());
-            wait(&mut host, |_| !moved.exists());
+            wait(&mut host, |h| {
+                !moved.exists() && saved(h, &moved) == (None, None)
+            });
             idle(&mut host);
-            assert_eq!(saved(&host, &moved), (None, None));
             host.runtime()
                 .update(|a, tx| assert!(shell::tabs::show(a, first_tab, tx)));
         },
