@@ -17,8 +17,6 @@ use crate::viewers::viewport::{Interaction, Viewport, ViewportState};
 
 /// The stand-in poster's opacity (`frame.rs`, `POSTER_OPACITY`).
 const POSTER_OPACITY: f32 = 0.55;
-/// The seek cover's opacity (`video.rs`, `SEEK_COVER_OPACITY`).
-const SEEK_COVER_OPACITY: f32 = 0.9;
 /// The bubble's margin over the frame's bottom (`BUBBLE_MARGIN`).
 const BUBBLE_MARGIN: f32 = 10.0;
 /// A bubble with no storyboard is this wide on its long edge (`CELL_EDGE`).
@@ -297,20 +295,6 @@ fn frame<S: 'static>(
                 );
         }
         frame = frame.child(stand_in);
-    }
-    if let Some((i, cell)) = st.cover() {
-        frame = frame.child(
-            el().key(format!("{key}-cover-{i}"))
-                .pin(Some(0.0), Some(0.0), Some(0.0), Some(0.0))
-                .fill(look.transparency.opaque(look.kit.c.bg_base))
-                .a11y_hidden()
-                .child(
-                    el().w_full()
-                        .h_full()
-                        .pixels_fit(cell, SurfaceFit::Fit)
-                        .opacity(SEEK_COVER_OPACITY),
-                ),
-        );
     }
     // Beside the frame, not in it: the frame clips, and the bubble can reach past a narrow picture.
     wrap_with_ambient(st, key, frame, look).children(bubble(st, key, look))
