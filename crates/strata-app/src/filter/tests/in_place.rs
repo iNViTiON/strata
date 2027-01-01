@@ -158,7 +158,8 @@ fn in_place_filtering_matching_enter_target_refresh_multi_col_and_tenxer_across_
             ] {
                 let src = remote_source();
                 let updater = src.clone();
-                let mut h = new_host(ui, mode, "", src);
+                // Columns would otherwise open the preview themselves, and Space would close it.
+                let mut h = new_host(ui, mode, "single_click_previews = false\n", src);
 
                 // 1. Trash: substring, multi-word, wildcard, typo, zero-match status, Escape restore.
                 open_uri(&mut h, place, "trash:///", 4);
