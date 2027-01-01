@@ -348,7 +348,7 @@
   "Could not write the download: %{error}": "Stažený soubor se nepodařilo zapsat: %{error}",
   "Could not write the symlink target “%{path}”: %{error}": "Cíl symbolického odkazu „%{path}“ se nepodařilo zapsat: %{error}",
   "Could not write udiskie configuration: %{error}": "Konfiguraci udiskie se nepodařilo zapsat: %{error}",
-  "Couldn't check for updates: %{value1} · <a href=\"https://github.com/lgse/strata/releases/latest\">View releases on GitHub</a>": "Aktualizace se nepodařilo zjistit: %{value1} · <a href=\"https://github.com/lgse/strata/releases/latest\">Zobrazit vydání na GitHubu</a>",
+  "Couldn't check for updates: %{value1} · <a href=\"https://github.com/iNViTiON/strata/releases/latest\">View releases on GitHub</a>": "Aktualizace se nepodařilo zjistit: %{value1} · <a href=\"https://github.com/iNViTiON/strata/releases/latest\">Zobrazit vydání na GitHubu</a>",
   "Couldn't install update": "Aktualizaci se nepodařilo nainstalovat",
   "Couldn't install update: %{message}": "Aktualizaci se nepodařilo nainstalovat: %{message}",
   "Couldn't load: %{items}": "Nepodařilo se načíst: %{items}",

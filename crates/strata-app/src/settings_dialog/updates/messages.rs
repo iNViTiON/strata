@@ -7,7 +7,7 @@ use strata_desktop::services::{
     BuildKind, Channel, ManagedInstall, Provider, UpdateMethod, Version,
 };
 
-pub(super) const LATEST_RELEASES_URL: &str = "https://github.com/lgse/strata/releases/latest";
+pub(super) const LATEST_RELEASES_URL: &str = "https://github.com/iNViTiON/strata/releases/latest";
 
 pub(super) fn effective_update_channel(selected: Channel, method: UpdateMethod) -> Channel {
     match method {
@@ -181,7 +181,7 @@ pub(super) fn available_status_localized(
 
 pub(super) fn failed_status_localized(message: &str) -> String {
     rust_i18n::t!(
-        "Couldn't check for updates: %{value1} · <a href=\"https://github.com/lgse/strata/releases/latest\">View releases on GitHub</a>",
+        "Couldn't check for updates: %{value1} · <a href=\"https://github.com/iNViTiON/strata/releases/latest\">View releases on GitHub</a>",
         value1 = message
     )
     .into_owned()

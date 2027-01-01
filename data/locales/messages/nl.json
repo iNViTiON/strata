@@ -348,7 +348,7 @@
   "Could not write the download: %{error}": "Kan de download niet schrijven: %{error}",
   "Could not write the symlink target “%{path}”: %{error}": "Kan het doel van symbolische koppeling ‘%{path}’ niet schrijven: %{error}",
   "Could not write udiskie configuration: %{error}": "Kan de udiskie-configuratie niet schrijven: %{error}",
-  "Couldn't check for updates: %{value1} · <a href=\"https://github.com/lgse/strata/releases/latest\">View releases on GitHub</a>": "Kan niet controleren op updates: %{value1} · <a href=\"https://github.com/lgse/strata/releases/latest\">Releases op GitHub bekijken</a>",
+  "Couldn't check for updates: %{value1} · <a href=\"https://github.com/iNViTiON/strata/releases/latest\">View releases on GitHub</a>": "Kan niet controleren op updates: %{value1} · <a href=\"https://github.com/iNViTiON/strata/releases/latest\">Releases op GitHub bekijken</a>",
   "Couldn't install update": "Kan update niet installeren",
   "Couldn't install update: %{message}": "Kan update niet installeren: %{message}",
   "Couldn't load: %{items}": "Kan niet laden: %{items}",
