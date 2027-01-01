@@ -727,6 +727,7 @@ pub(super) fn render_ready(app: &mut App, loaded: Preview, tx: &mut Tx) {
     let entry = loaded.entry.clone();
     app.preview.viewer = build_ready_viewer(app, loaded, focus_archive, tx);
     super::log_follow::start(app, &entry);
+    super::expanded::follow_presentation(app);
     app.preview.outgoing_audio_art = None;
     if !matches!(app.preview.viewer, Viewer::Media(_)) {
         app.preview.media_checks.stop();

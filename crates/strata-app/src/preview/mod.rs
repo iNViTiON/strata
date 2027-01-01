@@ -16,6 +16,7 @@ use strata_fs::services::{PreviewContent, SecretString, file_activity};
 mod archive;
 pub(crate) use archive::ARCHIVE_KEY;
 mod document;
+mod expanded;
 mod follow;
 mod image;
 mod keys;
@@ -41,6 +42,7 @@ pub(crate) mod viewer;
 #[cfg(test)]
 mod tests;
 
+pub(crate) use expanded::Overlay as ExpandedOverlay;
 pub(crate) use follow::{
     clear_press_opening, dismiss_for_blank_press, follow_active_column, follow_filter_close,
     follow_filter_pick, follow_reclick, note_click_opening, note_press_opening,
@@ -72,6 +74,7 @@ pub(crate) struct Preview {
     header: HeaderInfo,
     loader: Loader,
     presentation: presentation::Presentation,
+    expanded: expanded::Expanded,
     document_view: DocumentView,
     enabled: bool,
     reserve_columns: bool,
@@ -455,7 +458,7 @@ impl Part for Preview {
         drawer.reserve(setup.settings.browser_mode == "columns");
         let loader = Loader::new(setup.later.clone(), setup.ids.clone());
         loader.set_media_backend(load::effective_media_backend(setup.settings));
-        Self {
+        let mut preview = Self {
             drawer,
             viewer: Viewer::Empty,
             detached: viewer::Detached::default(),
@@ -463,6 +466,7 @@ impl Part for Preview {
             header: HeaderInfo::default(),
             loader,
             presentation: presentation::Presentation::default(),
+            expanded: expanded::Expanded::default(),
             document_view: DocumentView::Rendered,
             enabled: false,
             reserve_columns: true,
@@ -491,7 +495,11 @@ impl Part for Preview {
             handed_off: None,
             dates: crate::list::dates::Dates::default(),
             last_plugins_enabled: setup.settings.plugins_enabled,
-        }
+        };
+        preview
+            .presentation
+            .on_changed(expanded::follow_presentation);
+        preview
     }
 
     fn keyboard(app: &App) -> Option<Holds> {
@@ -754,6 +762,7 @@ fn wrap(app: &App, files: El, frame: &mut Frame<'_, App>) -> El {
             .labels(labels::drawer())
             .open_allowed(!app.browser.is_chooser_mode())
             .covered(layout::covered(app))
+            .expandable(!app.browser.is_chooser_mode() && !tenxer)
             .files_key(files_key)
             .focused(owns_focus(app))
             .find_keys(keys::find_keys_for(tenxer, text_focused))
@@ -765,11 +774,14 @@ fn wrap(app: &App, files: El, frame: &mut Frame<'_, App>) -> El {
         drawer = drawer
             .header(app.preview.header.clone())
             .drag_source(crate::dnd::binder(app), crate::dnd::preview_drag_source());
-        let body = app.preview.viewer.build(app, frame.cx).unwrap_or_else(|| {
-            // Keep the slot mounted while a fresh load waits on its 120 ms spinner delay.
-            rune::el().key("preview-awaiting").w_full().h_full()
+        let body = expanded::drawer_body(app, || {
+            let body = app.preview.viewer.build(app, frame.cx).unwrap_or_else(|| {
+                // Keep the slot mounted while a fresh load waits on its 120 ms spinner delay.
+                rune::el().key("preview-awaiting").w_full().h_full()
+            });
+            app.preview.raw.wrap_body(&app.look, body)
         });
-        drawer = drawer.content(app.preview.raw.wrap_body(&app.look, body));
+        drawer = drawer.content(body);
     } else if app.preview.reserves_empty_preview(app) {
         drawer = drawer
             .header(HeaderInfo::new(tr("Preview")))
@@ -823,6 +835,9 @@ fn on_intent(app: &mut App, intent: DrawerIntent, tx: &mut Tx) {
         DrawerIntent::SetWrap(wrap) => {
             app.preview.viewer.set_wrap(wrap);
             shell::saved(app).change(|settings| settings.preview_text_wrap = wrap);
+        }
+        DrawerIntent::Expand => {
+            expanded::open(app, tx);
         }
         DrawerIntent::Suspend(suspended) => on_suspend(app, suspended, tx),
         DrawerIntent::EmptySlotPressed => {
