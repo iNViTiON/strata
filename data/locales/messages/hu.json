@@ -348,7 +348,7 @@
   "Could not write the download: %{error}": "Nem sikerült kiírni a letöltést: %{error}",
   "Could not write the symlink target “%{path}”: %{error}": "Nem sikerült írni a szimbolikus hivatkozás célját („%{path}”): %{error}",
   "Could not write udiskie configuration: %{error}": "Nem sikerült kiírni az udiskie beállításait: %{error}",
-  "Couldn't check for updates: %{value1} · <a href=\"https://github.com/lgse/strata/releases/latest\">View releases on GitHub</a>": "Nem sikerült ellenőrizni a frissítéseket: %{value1} · <a href=\"https://github.com/lgse/strata/releases/latest\">Kiadások megtekintése a GitHubon</a>",
+  "Couldn't check for updates: %{value1} · <a href=\"https://github.com/iNViTiON/strata/releases/latest\">View releases on GitHub</a>": "Nem sikerült ellenőrizni a frissítéseket: %{value1} · <a href=\"https://github.com/iNViTiON/strata/releases/latest\">Kiadások megtekintése a GitHubon</a>",
   "Couldn't install update": "Nem sikerült telepíteni a frissítést",
   "Couldn't install update: %{message}": "Nem sikerült telepíteni a frissítést: %{message}",
   "Couldn't load: %{items}": "Nem sikerült betölteni: %{items}",

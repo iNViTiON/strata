@@ -348,7 +348,7 @@
   "Could not write the download: %{error}": "Не удалось записать загруженный файл: %{error}",
   "Could not write the symlink target “%{path}”: %{error}": "Не удалось записать цель символической ссылки «%{path}»: %{error}",
   "Could not write udiskie configuration: %{error}": "Не удалось записать конфигурацию udiskie: %{error}",
-  "Couldn't check for updates: %{value1} · <a href=\"https://github.com/lgse/strata/releases/latest\">View releases on GitHub</a>": "Не удалось проверить обновления: %{value1} · <a href=\"https://github.com/lgse/strata/releases/latest\">Посмотреть выпуски на GitHub</a>",
+  "Couldn't check for updates: %{value1} · <a href=\"https://github.com/iNViTiON/strata/releases/latest\">View releases on GitHub</a>": "Не удалось проверить обновления: %{value1} · <a href=\"https://github.com/iNViTiON/strata/releases/latest\">Посмотреть выпуски на GitHub</a>",
   "Couldn't install update": "Не удалось установить обновление",
   "Couldn't install update: %{message}": "Не удалось установить обновление: %{message}",
   "Couldn't load: %{items}": "Не удалось загрузить: %{items}",
