@@ -208,7 +208,7 @@ impl Stream {
         let size = self.source.size;
         let recent = self
             .last_seek_start
-            .is_some_and(|at| self.now - at < SEEK_DELAY);
+            .filter(|&at| self.now - at < SEEK_DELAY);
         let replacing = self.jumps.pending.is_some();
         self.jumps.retire_pending();
         self.jumps.waiting = None;
@@ -216,16 +216,17 @@ impl Stream {
             .jumps
             .standby
             .take_if(|warm| warm.tick == tick && warm.size == size);
-        let wait = match (dwell && warm.is_none(), recent, replacing) {
-            (true, true, _) => SEEK_DELAY,
-            (true, false, true) => SEEK_DWELL,
-            _ => 0.0,
+        // A run of seeks still starts one every `SEEK_DELAY`.
+        let not_before = match (dwell && warm.is_none(), recent, replacing) {
+            (true, Some(at), _) => (at + SEEK_DELAY).max(self.now + SEEK_DWELL),
+            (true, None, true) => self.now + SEEK_DWELL,
+            _ => self.now,
         };
         self.handover = None;
         self.jumps.pending = Some(Pending {
             target_us: media::timestamp(tick),
             tick,
-            not_before: self.now + wait,
+            not_before,
             warm,
         });
         if !self.playing {
