@@ -167,6 +167,12 @@ impl Columns {
             .map(|column| column.key_handle().clone())
     }
 
+    pub(crate) fn key_handles(&self) -> impl Iterator<Item = KeyHandle> + '_ {
+        (0..self.state.len())
+            .filter_map(|depth| self.state.column(depth))
+            .map(|column| column.key_handle().clone())
+    }
+
     pub(crate) fn end_ranges(&self) -> bool {
         let mut ended = false;
         for depth in 0..self.state.len() {
